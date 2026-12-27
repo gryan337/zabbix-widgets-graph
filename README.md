@@ -227,6 +227,8 @@ Choices last until you reload the page. Enable **Remember runtime view per user*
 
 When clicking a legend entry your selection is also [broadcast to linked widgets](#-linking-widgets).
 
+*Clicking items in the legend results in a full re-render of the axis and re-drawing of the graph lines on the client side. No more server round trips!*
+
 ⚠️ *Legend items must have unique names. Metrics that share a name may not toggle correctly. This can happen if you hide host names on a multi-host graph.*
 
 ![Legend Example](./screenshots/LegendInteraction.webm)

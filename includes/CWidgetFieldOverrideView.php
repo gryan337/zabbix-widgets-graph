@@ -45,7 +45,44 @@ class CWidgetFieldOverrideView extends CWidgetFieldView {
 
 	public function getJavaScript(): string {
 		return '
-			// Define it as function to avoid redundancy.
+			// The core coverride plugin free-texts only the literal options
+			// "color" and "timeshift"; every other option renders as a fixed
+			// "name: value" chip with a hidden input, so a value-less
+			// custom_multiplier shows "Multiplier: undefined" and cannot be
+			// edited. Restyle that chip into a timeshift-shaped text input
+			// (module-owned seam - the plugin itself is core and must not be
+			// patched for a widget feature).
+			function restyleMultiplierOverrides() {
+				jQuery("#overrides input[type=hidden]").each(function() {
+					if (!/\[custom_multiplier\]$/.test(this.name)) {
+						return;
+					}
+
+					var $hidden = jQuery(this),
+						$wrap = $hidden.parent(),
+						$span = $wrap.find("span[data-option=\"custom_multiplier\"]");
+
+					if (!$span.length) {
+						return;
+					}
+
+					var value = $hidden.val();
+					if (value === undefined || value === "undefined") {
+						value = "";
+					}
+
+					$span.remove();
+					$hidden.replaceWith(
+						jQuery("<input>", {
+							name: this.name,
+							type: "text",
+							maxlength: 20,
+							placeholder: '.json_encode(_('multiplier')).'
+						}).val(value)
+					);
+				});
+			}
+
 			function initializeOverrides() {
 				jQuery("#overrides .'.ZBX_STYLE_OVERRIDES_OPTIONS_LIST.'").overrides({
 					add: ".'.ZBX_STYLE_BTN_ALT.'",
@@ -61,12 +98,16 @@ class CWidgetFieldOverrideView extends CWidgetFieldView {
 					},
 					override: ".'.ZBX_STYLE_OVERRIDES_LIST_ITEM.'",
 					overridesList: ".'.ZBX_STYLE_OVERRIDES_LIST.'",
-					onUpdate: () => widget_form.onGraphConfigChange(),
+					onUpdate: () => {
+						restyleMultiplierOverrides();
+						widget_form.onGraphConfigChange();
+					},
 					menu: '.json_encode($this->getGraphOverrideMenu()).'
 				});
+
+				restyleMultiplierOverrides();
 			}
 
-			// Initialize dynamicRows.
 			jQuery("#overrides")
 				.dynamicRows({
 					template: "#overrides-row",
@@ -105,10 +146,8 @@ class CWidgetFieldOverrideView extends CWidgetFieldView {
 					initializeOverrides();
 				});
 
-			// Initialize overrides UI control.
 			initializeOverrides();
 
-			// Initialize override pattern-selectors.
 			jQuery("#overrides .multiselect").multiSelect();
 		';
 	}
@@ -141,6 +180,9 @@ class CWidgetFieldOverrideView extends CWidgetFieldView {
 			'axisy' => _('Y-axis'),
 			'axisy'.GRAPH_YAXIS_SIDE_LEFT => _('Left'),
 			'axisy'.GRAPH_YAXIS_SIDE_RIGHT => _('Right'),
+			'invert_values' => _('Invert values'),
+			'invert_values'.CWidgetFieldDataSet::INVERT_VALUES_OFF => _('Off'),
+			'invert_values'.CWidgetFieldDataSet::INVERT_VALUES_ON => _('On'),
 			'timeshift' => _('Time shift'),
 			'custom_multiplier' => _('Multiplier')
 		];
@@ -213,10 +255,10 @@ class CWidgetFieldOverrideView extends CWidgetFieldView {
 						['name' => _('Missing data').'/'._x('Connected', 'missing data function'), 'callback' => 'addOverride', 'args' => ['missingdatafunc', SVG_GRAPH_MISSING_DATA_CONNECTED]],
 						['name' => _('Missing data').'/'._x('Treat as 0', 'missing data function'), 'callback' => 'addOverride', 'args' => ['missingdatafunc', SVG_GRAPH_MISSING_DATA_TREAT_AS_ZERO]],
 						['name' => _('Missing data').'/'._x('Last known', 'missing data function'), 'callback' => 'addOverride', 'args' => ['missingdatafunc', SVG_GRAPH_MISSING_DATA_LAST_KNOWN]],
-
 						['name' => _('Y-axis').'/'._('Left'), 'callback' => 'addOverride', 'args' => ['axisy', GRAPH_YAXIS_SIDE_LEFT]],
 						['name' => _('Y-axis').'/'._('Right'), 'callback' => 'addOverride', 'args' => ['axisy', GRAPH_YAXIS_SIDE_RIGHT]],
-
+						['name' => _('Invert values').'/'._('Off'), 'callback' => 'addOverride', 'args' => ['invert_values', CWidgetFieldDataSet::INVERT_VALUES_OFF]],
+						['name' => _('Invert values').'/'._('On'), 'callback' => 'addOverride', 'args' => ['invert_values', CWidgetFieldDataSet::INVERT_VALUES_ON]],
 						['name' => _('Time shift'), 'callback' => 'addOverride', 'args' => ['timeshift']],
 						['name' => _('Multiplier'), 'callback' => 'addOverride', 'args' => ['custom_multiplier']]
 					]
@@ -228,7 +270,6 @@ class CWidgetFieldOverrideView extends CWidgetFieldView {
 	private function getItemTemplate(array $value, $row_num = '#{rowNum}'): CListItem {
 		$inputs = [];
 
-		// Create override options list.
 		foreach ($this->field->getOverrideOptions() as $option) {
 			if (array_key_exists($option, $value)) {
 				$inputs[] = (new CVar($this->field->getName().'['.$row_num.']['.$option.']', $value[$option]));

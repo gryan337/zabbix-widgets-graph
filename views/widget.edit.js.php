@@ -1,7 +1,9 @@
 <?php declare(strict_types = 0);
 
-
 use Modules\RMESvgGraph\Includes\CWidgetFieldDataSet;
+use Modules\RMESvgGraph\Includes\CWidgetFieldLegendStats;
+use Modules\RMESvgGraph\Includes\WidgetForm;
+use Modules\RMESvgGraph\Widget;
 
 ?>
 
@@ -17,6 +19,78 @@ window.widget_form = new class extends CWidgetForm {
 	 */
 	#dataset_row_unique_id = 0;
 
+	/**
+	 * Thresholds color-source coupling: Scheme mode ignores the row colors, so
+	 * grey the pickers out; Custom mode makes the scheme controls meaningless,
+	 * so grey those out instead.
+	 *
+	 * Deliberately CSS-only (class + pointer-events, never the disabled
+	 * attribute): disabled controls are excluded from form serialization, so
+	 * disabling the pickers would drop every row color from the save and break
+	 * the retained-but-ignored round-trip (audit finding). A keyboard user can
+	 * still reach a dimmed control - harmless, its value is ignored by design.
+	 */
+	#updateThresholdControls() {
+		const scheme = this._form
+			.querySelector('[name="th_source"]:checked')?.value === '<?= Widget::TH_SOURCE_SCHEME ?>';
+
+		const mute = (el, is_muted) => {
+			if (!el) {
+				return;
+			}
+
+			el.classList.toggle('rme-th-muted', is_muted);
+			el.setAttribute('aria-disabled', is_muted ? 'true' : 'false');
+
+			// Keyboard: pointer-events only blocks the mouse, so muted controls
+			// are also removed from the tab order. tabindex values are saved and
+			// restored so custom-element internals keep their own settings.
+			const focusables = [
+				...(el.matches('button, input, select, textarea, [tabindex]') ? [el] : []),
+				...el.querySelectorAll('button, input, select, textarea, [tabindex]')
+			];
+
+			for (const f of focusables) {
+				if (is_muted) {
+					if (!f.hasAttribute('data-rme-prev-tabindex')) {
+						f.setAttribute('data-rme-prev-tabindex', f.getAttribute('tabindex') ?? '');
+					}
+					f.setAttribute('tabindex', '-1');
+				}
+				else if (f.hasAttribute('data-rme-prev-tabindex')) {
+					const prev = f.getAttribute('data-rme-prev-tabindex');
+
+					if (prev === '') {
+						f.removeAttribute('tabindex');
+					}
+					else {
+						f.setAttribute('tabindex', prev);
+					}
+					f.removeAttribute('data-rme-prev-tabindex');
+				}
+			}
+		};
+
+		for (const picker of this._form.querySelectorAll('#thresholds-table z-color-picker')) {
+			mute(picker, scheme);
+		}
+
+		mute(this._form.querySelector('z-select[name="th_scheme"]'), !scheme);
+		mute(this._form.querySelector('[name="th_scheme_reverse"]')?.closest('.form-field')
+			?? this._form.querySelector('[name="th_scheme_reverse"]'), !scheme);
+
+		const banded = this._form
+			.querySelector('[name="th_fill"]:checked')?.value === '<?= Widget::TH_FILL_BANDED ?>';
+
+		mute(this._form.querySelector('[name="th_fill_opacity"]'), !banded);
+
+		const pct = this._form
+			.querySelector('[name="th_mode"]:checked')?.value === '<?= Widget::TH_MODE_PERCENTAGE ?>';
+
+		mute(this._form.querySelector('[name="th_binary"]')?.closest('.form-field')
+			?? this._form.querySelector('[name="th_binary"]'), pct);
+	}
+
 	init({form_tabs_id, color_palette, templateid}) {
 		colorPalette.setThemeColors(color_palette);
 
@@ -30,11 +104,50 @@ window.widget_form = new class extends CWidgetForm {
 			this._dataset_wrapper.querySelectorAll('.<?= ZBX_STYLE_LIST_ACCORDION_ITEM ?>').length - 1;
 
 		jQuery(`#${form_tabs_id}`)
-			.on('change', 'input, z-color-picker, z-select, .multiselect', () => this.onGraphConfigChange());
+			.on('change', 'input, textarea, z-color-picker, z-select, .multiselect', () =>
+				this.onGraphConfigChange());
 
+		// Thresholds: in Scheme mode the row colors are retained but IGNORED -
+		// reflect that in the UI by disabling the row color pickers (and,
+		// inversely, disabling the scheme controls in Custom mode). Re-applied
+		// when rows are added/removed (dynamicRows rebuilds the pickers).
+		this._form.addEventListener('change', e => {
+			if (e.target.matches('[name="th_source"], [name="th_fill"], [name="th_mode"]')) {
+				this.#updateThresholdControls();
+			}
+		});
+		jQuery('#thresholds-table', this._form)
+			.on('afteradd.dynamicRows afterremove.dynamicRows', () => this.#updateThresholdControls());
+		this.#updateThresholdControls();
+
+		// Live-preview text fields (fire on each keystroke, not just on blur).
+		// The formula expression itself stays on 'change' only - most keystrokes
+		// mid-typing produce an unparseable expression, and re-rendering per key
+		// would flicker the preview between "error" and "ok".
 		this._dataset_wrapper.addEventListener('input', e => {
-			if (e.target.matches('input[name$="[data_set_label]"]') || e.target.matches('input[name$="[timeshift]"]')) {
+			if (e.target.matches('input[name$="[data_set_label]"]')
+					|| e.target.matches('input[name$="[timeshift]"]')
+					|| e.target.matches('input[name$="[formula_units]"]')
+					|| e.target.matches('input[name$="[formula_interval]"]')
+					|| e.target.matches('input[name*="[host_tags]"]')) {
 				this.registerUpdateEvent();
+			}
+		});
+
+		// Host tags: removing (or adding) a row changes the scope; dynamicRows
+		// fires these on the table and jQuery custom events bubble.
+		jQuery(this._dataset_wrapper)
+			.on('afteradd.dynamicRows afterremove.dynamicRows', '.dataset-host-tags-table', () => {
+				this.registerUpdateEvent();
+			});
+
+		// Formula textarea: preview when leaving the field, or on Ctrl/Cmd+Enter
+		// so users don't have to click away to see the result.
+		this._dataset_wrapper.addEventListener('keydown', e => {
+			if (e.target.matches('.js-formula-expression')
+					&& e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+				e.preventDefault();
+				this.onGraphConfigChange();
 			}
 		});
 
@@ -65,7 +178,7 @@ window.widget_form = new class extends CWidgetForm {
 
 					if (name !== null) {
 						jQuery(this).multiSelect('modify', {
-							name: name.replace(/([a-z]+\[)\d+(]\[[a-z_]+])/, `$1${k + i}$2`)
+							name: name.replace(/([a-z]+\[)\d+(\]\[[a-z_]+\])/, `$1${k + i}$2`)
 						});
 					}
 				});
@@ -73,11 +186,11 @@ window.widget_form = new class extends CWidgetForm {
 				['name', 'color-field-name', 'palette-field-name'].forEach(attr => {
 					jQuery(`[${attr}^="${var_prefix}["]`, this)
 						.filter(function () {
-							return jQuery(this).attr(attr).match(/[a-z]+\[\d+]\[[a-z_]+]/);
+							return jQuery(this).attr(attr).match(/[a-z]+\[\d+\]\[[a-z_]+\]/);
 						})
 						.each(function () {
 							const $this = jQuery(this);
-							$this.attr(attr, $this.attr(attr).replace(/([a-z]+\[)\d+(]\[[a-z_]+])/, `$1${k + i}$2`));
+							$this.attr(attr, $this.attr(attr).replace(/([a-z]+\[)\d+(\]\[[a-z_]+\])/, `$1${k + i}$2`));
 						});
 				});
 			});
@@ -86,8 +199,6 @@ window.widget_form = new class extends CWidgetForm {
 
 	_datasetTabInit() {
 		this._updateDatasetsLabel();
-
-		// Initialize vertical accordion.
 
 		const $data_sets = jQuery(this._dataset_wrapper);
 
@@ -143,10 +254,13 @@ window.widget_form = new class extends CWidgetForm {
 
 					widget_form._initSingleItemSortable(dataset);
 				}
+
+				// Re-run the per-dataset enable/disable/hide pass on the newly
+				// opened body - the initial pass only saw the first-open one.
+				widget_form._updateForm();
 			})
 			.zbx_vertical_accordion({handler: '.<?= ZBX_STYLE_LIST_ACCORDION_ITEM_TOGGLE ?>'});
 
-		// Initialize rangeControl UI elements.
 		jQuery('.<?= CRangeControl::ZBX_STYLE_CLASS ?>', jQuery(this._dataset_wrapper)).rangeControl();
 
 		this._dataset_wrapper.addEventListener('click', (e) => {
@@ -197,6 +311,7 @@ window.widget_form = new class extends CWidgetForm {
 		}
 
 		this._updateSingleItemsReferences();
+
 		this._initDataSetSortable();
 
 		this._initSingleItemSortable(this._getOpenedDataset());
@@ -207,13 +322,14 @@ window.widget_form = new class extends CWidgetForm {
 
 		document.getElementById('show_problems')
 			.addEventListener('click', (e) => {
-				jQuery('#graph_item_problems, #problem_name, #problemhosts_select').prop('disabled', !e.target.checked);
+				jQuery('#graph_item_problems, #problem_name, #problemhosts_select').prop('disabled',
+					!e.target.checked);
+
 				jQuery('#problemhosts_').multiSelect(e.target.checked ? 'enable' : 'disable');
 				jQuery('[name^="severities["]', jQuery(widget)).prop('disabled', !e.target.checked);
 				jQuery('[name="evaltype"]', jQuery(widget)).prop('disabled', !e.target.checked);
 				jQuery('input, button, z-select', jQuery('#tags_table_tags', jQuery(widget))).prop('disabled',
-					!e.target.checked
-				);
+					!e.target.checked);
 			});
 	}
 
@@ -237,6 +353,7 @@ window.widget_form = new class extends CWidgetForm {
 	_addSumWarning(dataset) {
 		const aggregation_function = dataset.querySelector(`[name="ds[${dataset.dataset.set}][aggregate_function]"]`);
 		const warn_icon = document.getElementById('ds_' + dataset.dataset.set + '-warn-if-sum-aggregation');
+
 		if (warn_icon !== null) {
 			warn_icon.style.display = aggregation_function.value == <?= AGGREGATE_SUM ?> ? '' : 'none';
 		}
@@ -256,6 +373,12 @@ window.widget_form = new class extends CWidgetForm {
 						label: <?= json_encode(_('Item list')) ?>,
 						clickCallback: () => {
 							this._addDataset(<?= CWidgetFieldDataSet::DATASET_TYPE_SINGLE_ITEM ?>);
+						}
+					},
+					{
+						label: <?= json_encode(_('Formula')) ?>,
+						clickCallback: () => {
+							this._addDataset(<?= CWidgetFieldDataSet::DATASET_TYPE_FORMULA ?>);
 						}
 					}
 				]
@@ -286,9 +409,13 @@ window.widget_form = new class extends CWidgetForm {
 	_addDataset(type) {
 		jQuery(this._dataset_wrapper).zbx_vertical_accordion('collapseAll');
 
-		const template = type == <?= CWidgetFieldDataSet::DATASET_TYPE_SINGLE_ITEM ?>
-			? new Template(jQuery('#dataset-single-item-tmpl').html())
-			: new Template(jQuery('#dataset-pattern-item-tmpl').html());
+		const tmpl_id = (type == <?= CWidgetFieldDataSet::DATASET_TYPE_SINGLE_ITEM ?>)
+			? '#dataset-single-item-tmpl'
+			: (type == <?= CWidgetFieldDataSet::DATASET_TYPE_FORMULA ?>)
+				? '#dataset-formula-tmpl'
+				: '#dataset-pattern-item-tmpl';
+
+		const template = new Template(jQuery(tmpl_id).html());
 
 		const used_colors = [];
 
@@ -336,19 +463,54 @@ window.widget_form = new class extends CWidgetForm {
 		if (dataset.dataset.type == <?= CWidgetFieldDataSet::DATASET_TYPE_SINGLE_ITEM ?>) {
 			for (const row of dataset.querySelectorAll('.single-item-table-row')) {
 				this._addSingleItem({
-					itemid: row.querySelector(`[name$='[itemids][]`).value,
-					reference: row.querySelector(`[name$='[references][]`).value,
+					itemid: row.querySelector(`[name$='[itemids][]']`).value,
+					reference: row.querySelector(`[name$='[references][]']`).value,
 					name: row.querySelector('.table-col-name a').textContent
 				});
 			}
 
 			this._initSingleItemSortable(cloned_dataset);
 		}
+		else if (dataset.dataset.type == <?= CWidgetFieldDataSet::DATASET_TYPE_FORMULA ?>) {
+			// The generic name-copy loop below only handles input.type === 'text',
+			// so copy the textarea explicitly.
+			cloned_dataset.querySelector('.js-formula-expression').value =
+				dataset.querySelector('.js-formula-expression').value;
+
+			if (this._templateid === null) {
+				jQuery('.js-hosts-multiselect', cloned_dataset).multiSelect('addData',
+					jQuery('.js-hosts-multiselect', dataset).multiSelect('getData')
+				);
+
+				// Host groups: same rule as pattern - carry only plain group
+				// ids; a widget reference isn't cloneable (see comment on the
+				// pattern branch below).
+				const g_src = jQuery('.js-groupids-multiselect', dataset)
+					.multiSelect('getData')
+					.filter(e => /^\d+$/.test(String(e.id)));
+
+				if (g_src.length) {
+					jQuery('.js-groupids-multiselect', cloned_dataset).multiSelect('addData', g_src);
+				}
+			}
+		}
 		else {
 			if (this._templateid === null) {
 				jQuery('.js-hosts-multiselect', cloned_dataset).multiSelect('addData',
 					jQuery('.js-hosts-multiselect', dataset).multiSelect('getData')
 				);
+
+				// Host groups: only carry plain group ids across. A widget
+				// reference (id like 'ABCDE._hostgroupids') can't be seeded on
+				// the clone without reaching into CWidgetFieldMultiselect's
+				// private state, so - same as Override host - it isn't cloned.
+				const g_src = jQuery('.js-groupids-multiselect', dataset)
+					.multiSelect('getData')
+					.filter(e => /^\d+$/.test(String(e.id)));
+
+				if (g_src.length) {
+					jQuery('.js-groupids-multiselect', cloned_dataset).multiSelect('addData', g_src);
+				}
 			}
 
 			jQuery('.js-items-multiselect', cloned_dataset).multiSelect('addData',
@@ -356,7 +518,39 @@ window.widget_form = new class extends CWidgetForm {
 			);
 		}
 
+		// Host tags: copy row-by-row (by position, not by name - source
+		// row indices may be sparse after removes). Grow the clone's table
+		// to match, then copy tag/operator/value per row. The generic
+		// name-copy loop below then skips host_tags names.
+		const src_tag_rows = dataset.querySelectorAll('.dataset-host-tags-table .form_row');
+		const dst_tag_table = cloned_dataset.querySelector('.dataset-host-tags-table');
+
+		if (dst_tag_table && src_tag_rows.length) {
+			const dr = jQuery(dst_tag_table).data('dynamicRows');
+			for (let i = dst_tag_table.querySelectorAll('.form_row').length; i < src_tag_rows.length; i++) {
+				dr.addRows([{}]);
+			}
+			const dst_tag_rows = dst_tag_table.querySelectorAll('.form_row');
+			src_tag_rows.forEach((src_row, i) => {
+				const dst_row = dst_tag_rows[i];
+				dst_row.querySelector('[name$="[tag]"]').value =
+					src_row.querySelector('[name$="[tag]"]').value;
+				dst_row.querySelector('[name$="[value]"]').value =
+					src_row.querySelector('[name$="[value]"]').value;
+				const op = src_row.querySelector('[name$="[operator]"]').value;
+				dst_row.querySelector('[name$="[operator]"]').value = op;
+				// Let CTagFilterItem re-evaluate the value-box enable state.
+				dst_row.querySelector('[name$="[operator]"]').dispatchEvent(new Event('change'));
+			});
+		}
+
 		for (const input of dataset.querySelectorAll('[name^=ds]')) {
+			// host_tags rows are handled positionally above; row indices in
+			// source and clone may not line up, so skip them here.
+			if (input.name.indexOf('[host_tags]') !== -1) {
+				continue;
+			}
+
 			const cloned_name = input.name.replace(/([a-z]+\[)\d+(]\[[a-z_]+])/,
 				`$1${cloned_dataset.getAttribute('data-set')}$2`
 			);
@@ -368,12 +562,10 @@ window.widget_form = new class extends CWidgetForm {
 				cloned_dataset.querySelector(`[name="${cloned_name}"]`).value = input.value;
 
 				if (input.classList.contains('<?= CRangeControl::ZBX_STYLE_CLASS ?>')) {
-					// Fire change event to redraw range input.
 					cloned_dataset.querySelector(`[name="${cloned_name}"]`).dispatchEvent(new Event('change'));
 				}
 			}
 			else if (input.type === 'checkbox' || input.type === 'radio') {
-				// Click to fire events.
 				cloned_dataset.querySelector(`[name="${cloned_name}"][value="${input.value}"]`).checked = input.checked;
 			}
 		}
@@ -463,7 +655,7 @@ window.widget_form = new class extends CWidgetForm {
 		const row = target.closest('.single-item-table-row');
 		const row_index = row.rowIndex;
 
-		const itemid_input = row.querySelector('input[name$="[itemids][]"');
+		const itemid_input = row.querySelector('input[name$="[itemids][]"]');
 
 		if (itemid_input.value !== '0') {
 			const excludeids = [];
@@ -547,7 +739,6 @@ window.widget_form = new class extends CWidgetForm {
 				}),
 				name: widget.getHeaderName()
 			});
-
 		}
 
 		const popup = new CWidgetSelectPopup(result);
@@ -562,7 +753,7 @@ window.widget_form = new class extends CWidgetForm {
 			else {
 				const name_col = row.querySelector('.table-col-name');
 				const name_col_link = name_col.querySelector('a');
-				const references_input = row.querySelector('input[name$="[references][]"');
+				const references_input = row.querySelector('input[name$="[references][]"]');
 
 				name_col.classList.remove('unavailable-widget');
 				name_col_link.textContent = e.detail.name;
@@ -664,8 +855,8 @@ window.widget_form = new class extends CWidgetForm {
 
 		for (const dataset of this._dataset_wrapper.querySelectorAll('.<?= ZBX_STYLE_LIST_ACCORDION_ITEM ?>')) {
 			for (const row of dataset.querySelectorAll('.single-item-table-row')) {
-				const itemid_input = row.querySelector('input[name$="[itemids][]"');
-				const reference_input = row.querySelector('input[name$="[references][]"');
+				const itemid_input = row.querySelector('input[name$="[itemids][]"]');
+				const reference_input = row.querySelector('input[name$="[references][]"]');
 
 				if (itemid_input.value !== '0') {
 					continue;
@@ -725,6 +916,7 @@ window.widget_form = new class extends CWidgetForm {
 			this._addSumWarning(dataset);
 
 			const dataset_index = dataset.getAttribute('data-set');
+			const is_formula = dataset.dataset.type == '<?= CWidgetFieldDataSet::DATASET_TYPE_FORMULA ?>';
 
 			const draw_type = dataset.querySelector(`[name="ds[${dataset_index}][type]"]:checked`);
 			const is_stacked = dataset.querySelector(`[type=checkbox][name="ds[${dataset_index}][stacked]"]`).checked;
@@ -732,6 +924,35 @@ window.widget_form = new class extends CWidgetForm {
 			// Data set tab.
 			const aggregate_function_select = dataset.querySelector(`[name="ds[${dataset_index}][aggregate_function]"]`);
 			const approximation_select = dataset.querySelector(`[name="ds[${dataset_index}][approximation]"]`);
+
+			// A Formula dataset renders exactly one computed metric; the
+			// expression itself is the aggregation. Hide the body rows that
+			// have no effect on it so the form doesn't advertise controls that
+			// silently do nothing.
+			for (const el of [
+				dataset.querySelector(`[type=checkbox][name="ds[${dataset_index}][stacked]"]`),
+				aggregate_function_select,
+				dataset.querySelector(`[name="ds[${dataset_index}][aggregate_interval]"]`),
+				dataset.querySelector(`[name="ds[${dataset_index}][aggregate_grouping]"]`),
+				approximation_select
+			]) {
+				if (el === null) continue;
+
+				const ff = el.closest('.form-field');
+				const lbl = (ff !== null && ff.previousElementSibling !== null
+					&& ff.previousElementSibling.tagName === 'LABEL')
+					? ff.previousElementSibling : null;
+
+				if (ff !== null) ff.classList.toggle('<?= ZBX_STYLE_DISPLAY_NONE ?>', is_formula);
+				if (lbl !== null) lbl.classList.toggle('<?= ZBX_STYLE_DISPLAY_NONE ?>', is_formula);
+			}
+
+			if (is_formula) {
+				// Keep the underlying values at their neutral defaults so the
+				// (still-present but hidden) controls don't leak state into a
+				// clone or into the aggregation-enabled scan below.
+				aggregate_function_select.value = <?= AGGREGATE_NONE ?>;
+			}
 
 			let stacked_enabled = true;
 			let width_enabled = true;
@@ -776,11 +997,18 @@ window.widget_form = new class extends CWidgetForm {
 					break;
 			}
 
+			if (is_formula) {
+				stacked_enabled = false;
+			}
+
 			dataset.querySelector(`[type=checkbox][name="ds[${dataset_index}][stacked]"]`).disabled = !stacked_enabled;
+
 			jQuery(`[name="ds[${dataset_index}][width]"]`, dataset).rangeControl(width_enabled ? 'enable' : 'disable');
+
 			jQuery(`[name="ds[${dataset_index}][pointsize]"]`, dataset).rangeControl(
 				pointsize_enabled ? 'enable' : 'disable'
 			);
+
 			jQuery(`[name="ds[${dataset_index}][fill]"]`, dataset).rangeControl(fill_enabled ? 'enable' : 'disable');
 
 			for (const element of dataset.querySelectorAll(`[name="ds[${dataset_index}][missingdatafunc]"]`)) {
@@ -820,7 +1048,6 @@ window.widget_form = new class extends CWidgetForm {
 			}
 		}
 
-		// Displaying options tab.
 		const percentile_left_checkbox = document.getElementById('percentile_left');
 		percentile_left_checkbox.disabled = !axes_used[<?= GRAPH_YAXIS_SIDE_LEFT ?>];
 
@@ -833,7 +1060,6 @@ window.widget_form = new class extends CWidgetForm {
 		document.getElementById('percentile_right_value').disabled = !percentile_right_checkbox.checked
 			|| !axes_used[<?= GRAPH_YAXIS_SIDE_RIGHT ?>];
 
-		// Axes tab.
 		const lefty_checkbox = document.getElementById('lefty');
 		lefty_checkbox.disabled = !axes_used[<?= GRAPH_YAXIS_SIDE_LEFT ?>];
 
@@ -843,7 +1069,9 @@ window.widget_form = new class extends CWidgetForm {
 			lefty_checkbox.checked = true;
 		}
 
-		for (const element of document.querySelectorAll('#lefty_scale, #lefty_min, #lefty_max, #lefty_units')) {
+		for (const element of document.querySelectorAll(
+			'#lefty_scale, #lefty_min, #lefty_max, #lefty_units, #lefty_unsigned'
+		)) {
 			element.disabled = !lefty_on;
 		}
 
@@ -859,35 +1087,61 @@ window.widget_form = new class extends CWidgetForm {
 			righty_checkbox.checked = true;
 		}
 
-		for (const element of document.querySelectorAll('#righty_scale, #righty_min, #righty_max, #righty_units')) {
+		for (const element of document.querySelectorAll(
+			'#righty_scale, #righty_min, #righty_max, #righty_units, #righty_unsigned'
+		)) {
 			element.disabled = !righty_on;
 		}
 
 		document.getElementById('righty_static_units').disabled = !righty_on
 			|| document.getElementById('righty_units').value != <?= SVG_GRAPH_AXIS_UNITS_STATIC ?>;
 
-		// Legend tab.
 		const show_legend = document.getElementById('legend').checked;
-		const legend_statistic = document.getElementById('legend_statistic');
 
-		legend_statistic.disabled = !show_legend;
+		const legend_stats_wrap = document.getElementById('legend-stat-cols');
+		const legend_statistic_on = legend_stats_wrap.querySelector('.legend-stat-col-row') !== null;
+
+		const legend_position_right =
+			document.querySelector('[name=legend_position]:checked')?.value === '<?= WidgetForm::LEGEND_POSITION_RIGHT ?>';
+		for (const input of this._form.querySelectorAll('[name=legend_position]')) {
+			input.disabled = !show_legend;
+		}
+
+		legend_stats_wrap.classList.toggle('disabled', !show_legend);
+		for (const el of legend_stats_wrap.querySelectorAll('button, z-select, input')) {
+			el.disabled = !show_legend;
+		}
+
+		// Rate-total options only matter while a "total" column is selected.
+		const total_selected = legend_stats_wrap.querySelector(
+			'.legend-stat-col-row[data-stat="<?= CWidgetFieldLegendStats::STAT_TOTAL ?>"]'
+		) !== null;
+		for (const input of this._form.querySelectorAll('[name=legend_stat_rate_base]')) {
+			input.disabled = !show_legend || !total_selected;
+		}
+		document.getElementById('legend_stat_rate_coverage').disabled = !show_legend || !total_selected;
 
 		document.getElementById('legend_aggregation').disabled = !show_legend
 			|| !this._any_ds_aggregation_function_enabled;
 
 		for (const input of this._form.querySelectorAll('[name=legend_lines_mode]')) {
-			input.disabled = !show_legend;
+			input.disabled = !show_legend || legend_position_right;
 		}
 
-		jQuery('#legend_lines').rangeControl(show_legend ? 'enable' : 'disable');
-		jQuery('#legend_columns').rangeControl(show_legend && !legend_statistic.checked ? 'enable' : 'disable');
+		// Width (%) only applies to the right-placed legend; rows/columns only
+		// apply to the bottom-placed legend (a right-side legend fills the full
+		// widget height and scrolls).
+		jQuery('#legend_width_pct').rangeControl(show_legend && legend_position_right ? 'enable' : 'disable');
+		jQuery('#legend_lines').rangeControl(show_legend && !legend_position_right ? 'enable' : 'disable');
+		jQuery('#legend_columns').rangeControl(
+			show_legend && !legend_statistic_on && !legend_position_right ? 'enable' : 'disable'
+		);
 
 		document.querySelector('[for=legend_lines]')
 			.textContent = document.querySelector('[name=legend_lines_mode]:checked').value === '1'
 				? <?= json_encode(_('Maximum number of rows')) ?>
 				: <?= json_encode(_('Number of rows')) ?>;
 
-		// Trigger event to update tab indicators.
 		document.getElementById('tabs').dispatchEvent(new Event(TAB_INDICATOR_UPDATE_EVENT));
 	}
 };

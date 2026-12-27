@@ -5,6 +5,20 @@ namespace Modules\RMESvgGraph\Includes;
 use CDiv,
 	CSpan;
 
+/**
+ * Fork provenance: upstream baseline ui/widgets/svggraph/includes/
+ * CSvgGraphLegend.php (Zabbix 7.4.15). KEPT as a fork (not replaced by the
+ * stock class) because it is a feature layer, not a rename: setPosition() and
+ * the right-side legend layout (svg-graph-legend-right, full-height scroll)
+ * do not exist in stock 7.4.x, and the helper chains ->setPosition()
+ * unconditionally. Other delta: parallel *-rme CSS classes alongside the
+ * stock ones so module styling cannot collide with the stock widget's.
+ *
+ * Considered and rejected: extending the stock class with just the position
+ * layer - its state ($legend_items, show_statistic, line/column counts) is
+ * private to the stock class, so an extends-shape would need reflection;
+ * the full copy is the lower-risk form.
+ */
 class RMECSvgGraphLegend extends CDiv {
 
 	// Legend single line height is 18px. Value should be synchronized with $svg-legend-line-height in scss.
@@ -24,10 +38,16 @@ class RMECSvgGraphLegend extends CDiv {
 
 	private array $legend_items;
 
+	// Ordered statistic column header labels (empty = plain legend).
+	private array $stat_headers = [];
+
 	private int $columns_count = 0;
 	private int $lines_count = 0;
 	private int $lines_mode = 0;
 	private bool $show_statistic = false;
+
+	// WidgetForm::LEGEND_POSITION_BOTTOM by default.
+	private int $position = WidgetForm::LEGEND_POSITION_BOTTOM;
 
 	/**
 	 * @param array  $legend_items
@@ -77,25 +97,49 @@ class RMECSvgGraphLegend extends CDiv {
 		return ($this->getLinesCount() + ($this->show_statistic ? 1 : 0)) * self::LINE_HEIGHT;
 	}
 
-	public function showStatistic(int $show_statistic): self {
-		$this->show_statistic = ($show_statistic == WidgetForm::LEGEND_STATISTIC_ON);
+	/**
+	 * Configure the statistic columns (ordered header labels). A non-empty
+	 * list puts the legend into statistic mode; rows then carry one value
+	 * cell per header (item 'stats': [value, units] per column, null = '-').
+	 */
+	public function setStatColumns(array $stat_headers): self {
+		$this->stat_headers = array_values($stat_headers);
+		$this->show_statistic = $this->stat_headers !== [];
+
+		return $this;
+	}
+
+	/**
+	 * Choose legend placement. When RIGHT, the caller is expected to reserve
+	 * horizontal space (see CSvgGraphHelper::get()); this class only tags the DOM
+	 * so widget.css can lay it out beside the SVG and let it fill/scroll the full
+	 * widget height instead of being capped at --lines * 18px.
+	 */
+	public function setPosition(int $position): self {
+		$this->position = $position;
 
 		return $this;
 	}
 
 	private function draw(): void {
 		if ($this->show_statistic) {
-			$this->addItem([
-				(new CDiv(_('min')))
-					->addClass(self::ZBX_STYLE_GRAPH_LEGEND_HEADER)
-					->addClass(self::ZBX_STYLE_GRAPH_SUPP_LEGEND_HEADER),
-				(new CDiv(_('avg')))
-					->addClass(self::ZBX_STYLE_GRAPH_LEGEND_HEADER)
-					->addClass(self::ZBX_STYLE_GRAPH_SUPP_LEGEND_HEADER),
-				(new CDiv(_('max')))
+			$headers = [
+				// Name column header (sortable, like the RME pie chart legend).
+				// Core pins the FIRST header to grid column 2; widget.css pins
+				// this one back onto the name column.
+				(new CDiv(_('Name')))
 					->addClass(self::ZBX_STYLE_GRAPH_LEGEND_HEADER)
 					->addClass(self::ZBX_STYLE_GRAPH_SUPP_LEGEND_HEADER)
-			]);
+					->addClass('svg-graph-legend-header-name')
+			];
+
+			foreach ($this->stat_headers as $label) {
+				$headers[] = (new CDiv($label))
+					->addClass(self::ZBX_STYLE_GRAPH_LEGEND_HEADER)
+					->addClass(self::ZBX_STYLE_GRAPH_SUPP_LEGEND_HEADER);
+			}
+
+			$this->addItem($headers);
 		}
 
 		foreach ($this->legend_items as $item) {
@@ -107,31 +151,30 @@ class RMECSvgGraphLegend extends CDiv {
 					->setAttribute('style', '--color: '.$item['color'])
 			);
 
-			if ($this->show_statistic) {
-				if (array_key_exists('units', $item)) {
-					$this->addItem([
-						(new CDiv(convertUnits([
-							'value' => $item['min'],
-							'units' => $item['units'],
+			if (!$this->show_statistic) {
+				continue;
+			}
+
+			if (array_key_exists('stats', $item)) {
+				$cells = [];
+
+				foreach ($item['stats'] as $cell) {
+					$cells[] = (new CDiv($cell === null
+						? '-'
+						: convertUnits([
+							'value' => $cell[0],
+							'units' => $cell[1],
 							'convert' => ITEM_CONVERT_NO_UNITS
-						])))->addClass(self::ZBX_STYLE_GRAPH_LEGEND_VALUE),
-						(new CDiv(convertUnits([
-							'value' => $item['avg'],
-							'units' => $item['units'],
-							'convert' => ITEM_CONVERT_NO_UNITS
-						])))->addClass(self::ZBX_STYLE_GRAPH_LEGEND_VALUE),
-						(new CDiv(convertUnits([
-							'value' => $item['max'],
-							'units' => $item['units'],
-							'convert' => ITEM_CONVERT_NO_UNITS
-						])))->addClass(self::ZBX_STYLE_GRAPH_LEGEND_VALUE)
-					]);
+						])
+					))->addClass(self::ZBX_STYLE_GRAPH_LEGEND_VALUE);
 				}
-				else {
-					$this->addItem(
-						(new CDiv('['._('no data').']'))->addClass(self::ZBX_STYLE_GRAPH_LEGEND_NO_DATA)
-					);
-				}
+
+				$this->addItem($cells);
+			}
+			else {
+				$this->addItem(
+					(new CDiv('['._('no data').']'))->addClass(self::ZBX_STYLE_GRAPH_LEGEND_NO_DATA)
+				);
 			}
 		}
 	}
@@ -141,11 +184,25 @@ class RMECSvgGraphLegend extends CDiv {
 			->addClass(self::ZBX_STYLE_CLASS)
 			->addClass(self::ZBX_STYLE_SUPP_CLASS)
 			->addClass($this->show_statistic ? self::ZBX_STYLE_GRAPH_LEGEND_STATISTIC : null)
-			->addClass($this->show_statistic ? self::ZBX_STYLE_GRAPH_SUPP_LEGEND_STATISTIC : null)
-			->addStyle('--lines: '.($this->getLinesCount() + ($this->show_statistic ? 1 : 0)).';');
+			->addClass($this->show_statistic ? self::ZBX_STYLE_GRAPH_SUPP_LEGEND_STATISTIC : null);
 
-		if (!$this->show_statistic) {
-			$this->addStyle('--columns: '.min($this->columns_count, count($this->legend_items)).';');
+		if ($this->position == WidgetForm::LEGEND_POSITION_RIGHT) {
+			// Side legend - full height, single column, scrolls; width comes
+			// from the flex layout (widget.css .legend-position-right).
+			$this->addClass('svg-graph-legend-right');
+		}
+		else {
+			$this->addStyle('--lines: '.($this->getLinesCount() + ($this->show_statistic ? 1 : 0)).';');
+
+			if (!$this->show_statistic) {
+				$this->addStyle('--columns: '.min($this->columns_count, count($this->legend_items)).';');
+			}
+		}
+
+		if ($this->show_statistic) {
+			// Consumed by widget.css: grid-template-columns with one
+			// max-content track per configured statistic column.
+			$this->addStyle('--rme-stat-cols: '.count($this->stat_headers).';');
 		}
 
 		$this->draw();

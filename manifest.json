@@ -4,7 +4,7 @@
 	"type": "widget",
 	"name": "RME Graph",
 	"namespace": "RMESvgGraph",
-	"version": "1.0",
+	"version": "1.5",
 	"author": "RME",
 	"description": "A more advanced implementation of the Zabbix SvgGraph widget",
 	"widget": {
@@ -12,17 +12,40 @@
 		"in": {
 			"time_period": {
 				"type": "_timeperiod"
+			},
+			"groupids": {
+				"type": "_hostgroupids"
 			}
 		},
 		"out": [
 			{
 				"type": "_timeperiod"
+			},
+			{
+				"type": "_itemid"
+			},
+			{
+				"type": "_itemids"
+			},
+			{
+				"type": "_hostid"
+			},
+			{
+				"type": "_hostids"
 			}
 		]
 	},
 	"actions": {
 		"widget.svggraph-rme.view": {
 			"class": "WidgetView"
+		},
+		"widget.svggraph-rme.runtimestate": {
+			"class": "GraphStateRme",
+			"layout": "layout.json"
+		},
+		"widget.svggraph-rme.patternselect": {
+			"class": "HostPatternSelect",
+			"layout": "layout.json"
 		}
 	},
 	"assets": {

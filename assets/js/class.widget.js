@@ -1317,21 +1317,21 @@ class CWidgetSvgGraphRME extends CWidget {
 		// One press = one drawn sample column; Shift multiplies by 10.
 		const samples = Math.max(...this._visibleMetrics()
 			.map(m => m.points.reduce((n, p) => n + p.length, 0)), 2);
-		const step = Math.max(1, o.dimw / samples) * (e.shiftKey ? 10 : 1);
+		const step = Math.max(1, o.dimW / samples) * (e.shiftKey ? 10 : 1);
 
 		let x = this.#kbX;
 		switch (e.key) {
 			case 'ArrowRight':
-				x = x === null ? o.dimX + o.dimw : Math.min(o.dimX + o.dimw, x + step);
+				x = x === null ? o.dimX + o.dimW : Math.min(o.dimX + o.dimW, x + step);
 				break;
 			case 'ArrowLeft':
-				x = x === null ? o.dimX + o.dimw : Math.max(o.dimX, x - step);
+				x = x === null ? o.dimX + o.dimW : Math.max(o.dimX, x - step);
 				break;
 			case 'Home':
 				x = o.dimX;
 				break;
 			case 'End':
-				x = o.dimX + o.dimw;
+				x = o.dimX + o.dimW;
 				break;
 			case 'Escape':
 				if (this.#kbX !== null) {
@@ -1355,7 +1355,7 @@ class CWidgetSvgGraphRME extends CWidget {
 			clientY: box.top + o.dimY + o.dimH * 0.5
 		}));
 
-		const ts = this.#cr.time_from + (x - o.dimX) / o.dimw * (this.#cr.time_to - this.#cr.time_from);
+		const ts = this.#cr.time_from + (x - o.dimX) / o.dimW * (this.#cr.time_to - this.#cr.time_from);
 		const rows = [...document.querySelectorAll('.rme-svg-hintbox li')]
 			.map(li => li.textContent.trim());
 		const MAX_ANNOUNCED = 8;

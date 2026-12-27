@@ -261,6 +261,8 @@ Press Esc or the close button to release it.
 - **Double-click** to zoom out.
 - **Hold the shift key while dragging** to present a statistics popup for the time range you dragged across
       after you release the left mouse button
+- **Shared crosshair** when multiple RME Graphs are on one page you will see a shared crosshair on the other widgets
+      when hovering with the mouse in the graph canvas 
 
 Linked widgets follow along.
 

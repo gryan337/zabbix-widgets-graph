@@ -11,7 +11,10 @@
 use Modules\RMESvgGraph\Includes\{
 	CWidgetFieldDataSet,
 	CWidgetFieldDataSetView,
-	CWidgetFieldOverrideView
+	CWidgetFieldLegendStats,
+	CWidgetFieldLegendStatsView,
+	CWidgetFieldOverrideView,
+	WidgetForm
 };
 
 $form = new CWidgetFormView($data);
@@ -61,7 +64,7 @@ function getDatasetTab(CWidgetFormView $form, array $fields): array {
 	];
 }
 
-function getDisplayOptionsTab(CWidgetFormView $form, array $fields): CDiv {
+function getDisplayOptionsTab(CWidgetFormView $form, array $fields): array {
 	$source = $form->registerField(new CWidgetFieldRadioButtonListView($fields['source']));
 	$hintbox_sort = $form->registerField(
 		(new CWidgetFieldRadioButtonListView($fields['hintbox_sort']))
@@ -74,7 +77,72 @@ function getDisplayOptionsTab(CWidgetFormView $form, array $fields): CDiv {
 			)
 	);
 	$simple_triggers = $form->registerField(new CWidgetFieldCheckBoxView($fields['simple_triggers']));
+	$simple_triggers_limit = $form->registerField(
+		new CWidgetFieldIntegerBoxView($fields['simple_triggers_limit'])
+	);
+
+	// Runtime display defaults: the board opens as if these were picked in the
+	// runtime Graph display panel (blank interval = Auto, blank compare = Off;
+	// compare also accepts "prev" = displayed window length).
+	$rt_default_view = $form->registerField(
+		(new CWidgetFieldSelectView($fields['rt_default_view']))
+			->setFieldHint(
+				makeHelpIcon([
+					_('The graph opens as if this view was picked in its runtime "Graph display options" panel (the icon in the widget header).'), BR(),
+					_('"Default view" shows the data sets as configured; the aggregate views combine them at runtime.')
+				])
+			)
+	);
+	$rt_default_interval = $form->registerField(
+		(new CWidgetFieldTextBoxView($fields['rt_default_interval']))
+			->setPlaceholder(_('auto'))
+			->setFieldHint(
+				makeHelpIcon([
+					_('Initial bucket size for the runtime aggregate views (e.g. 90s, 15m, 2h).'), BR(),
+					_('Blank = Auto: a size is picked from the displayed time range. Ignored while the view is "Default view".')
+				])
+			)
+	);
+	$rt_default_compare = $form->registerField(
+		(new CWidgetFieldTextBoxView($fields['rt_default_compare']))
+			->setPlaceholder(_('off'))
+			->setFieldHint(
+				makeHelpIcon([
+					_('The graph opens with dashed "previous period" ghost lines shifted back by this offset (e.g. 12h, 1d, 2w).'), BR(),
+					_('"prev" = the displayed window length. Blank = off.')
+				])
+			)
+	);
+	$rt_default_clip = $form->registerField(
+		(new CWidgetFieldSelectView($fields['rt_default_clip']))
+			->setFieldHint(
+				makeHelpIcon([
+					_('The graph opens with this runtime outlier clipping: the Y axis is narrowed to the typical range so spikes do not flatten the graph.'), BR(),
+					_('Mild = IQR fences; Aggressive = 5th-95th percentile.')
+				])
+			)
+	);
+	$persist_runtime = $form->registerField(
+		(new CWidgetFieldCheckBoxView($fields['persist_runtime']))
+			->setFieldHint(
+				makeHelpIcon([
+					_('Each user\'s runtime display choices (view, axes, compare, clipping, ...) are saved for this widget and restored on their next visit.'), BR(),
+					_('Saved choices outrank the defaults above. Off = runtime choices last for the browser session only.')
+				])
+			)
+	);
 	$working_time = $form->registerField(new CWidgetFieldCheckBoxView($fields['working_time']));
+
+	// Absent on template dashboards (hostnames are meaningless there).
+	$show_hostnames = array_key_exists('show_hostnames', $fields)
+		? $form->registerField(
+			(new CWidgetFieldRadioButtonListView($fields['show_hostnames']))
+				->setFieldHint(
+					makeHelpIcon(_('Applies to default metric labels only. A Data set label always overrides it (macros supported), with or without host names.'))
+				)
+		)
+		: null;
+
 	$percentile_left = $form->registerField(new CWidgetFieldCheckBoxView($fields['percentile_left']));
 	$percentile_left_value = $form->registerField(
 		(new CWidgetFieldTextBoxView($fields['percentile_left_value']))
@@ -95,8 +163,102 @@ function getDisplayOptionsTab(CWidgetFormView $form, array $fields): CDiv {
 				])
 			)
 	);
+	$gradient = $form->registerField(new CWidgetFieldRadioButtonListView($fields['gradient']));
+	$gradient_intensity = $form->registerField(new CWidgetFieldIntegerBoxView($fields['gradient_intensity']));
+	$gradient_direction = $form->registerField(new CWidgetFieldSelectView($fields['gradient_direction']));
 
-	return (new CDiv())
+	// Thresholds (THRESHOLDS-DESIGN.md): step value = lower bound of its color
+	// zone, left axis only, client-rendered. In Scheme mode the row colors are
+	// retained but ignored.
+	$thresholds = $form->registerField(
+		(new CWidgetFieldThresholdsView($fields['thresholds']))
+			->setFieldHint(
+				makeHelpIcon([
+					_('Each threshold draws a dashed horizontal line at its value on the left Y axis - or the right Y axis when every data set is assigned to it.'), BR(),
+					_('A value is the lower bound of its color zone: the zone reaches up to the next threshold, and the topmost zone reaches the top of the graph.'), BR(),
+					_('Banded fill shades the zones; "Color by thresholds" on a data set recolors its lines by these zones.'), BR(),
+					_('With color source "Color scheme", row colors are ignored and sampled from the scheme instead.')
+				])
+			)
+	);
+	$th_source = $form->registerField(new CWidgetFieldRadioButtonListView($fields['th_source']));
+	$th_scheme = $form->registerField(new CWidgetFieldSelectView($fields['th_scheme']));
+	$th_scheme_reverse = $form->registerField(new CWidgetFieldCheckBoxView($fields['th_scheme_reverse']));
+	$th_mode = $form->registerField(
+		(new CWidgetFieldRadioButtonListView($fields['th_mode']))
+			->setFieldHint(
+				makeHelpIcon([
+					_('Absolute: threshold values in the units of the bound Y axis.'), BR(),
+					_('Percentage: values 0-100, relative to the current range of the bound Y axis.')
+				])
+			)
+	);
+	$th_fill = $form->registerField(new CWidgetFieldRadioButtonListView($fields['th_fill']));
+	$th_fill_opacity = $form->registerField(new CWidgetFieldIntegerBoxView($fields['th_fill_opacity']));
+	$th_binary = $form->registerField(
+		(new CWidgetFieldCheckBoxView($fields['th_binary']))
+			->setFieldHint(
+				makeHelpIcon([
+					_('Parse K/M/G/T suffixes in threshold values as powers of 1024 (for byte axes).'), BR(),
+					_('Off: suffixes are decimal (1K = 1000). Absolute mode only.'), BR(),
+					_('Applied automatically when the bound Y axis uses static units B or Bps.')
+				])
+			)
+	);
+
+	// Thresholds live in their own full-width collapsible section (core idiom:
+	// CFormFieldsetCollapsible, as in tophosts/topitems "Advanced
+	// configuration" legend header + built-in chevron, toggle handled by
+	// core JS). Expanded automatically when thresholds are configured so saved
+	// config is never hidden behind a collapsed chevron.
+	$thresholds_fieldset = (new CFormFieldsetCollapsible(_('Thresholds')))
+		->setId('rme-thresholds-config')
+		->setExpanded(count($fields['thresholds']->getValue()) > 0)
+		->addItem(
+			(new CDiv())
+				->addClass(ZBX_STYLE_GRID_COLUMNS)
+				->addClass(ZBX_STYLE_GRID_COLUMNS_2)
+				->addItem(
+					(new CFormGrid())
+						->addItem([
+							$thresholds->getLabel(),
+							new CFormField($thresholds->getView())
+						])
+						->addItem([
+							$th_source->getLabel(),
+							new CFormField($th_source->getView())
+						])
+						->addItem([
+							$th_scheme->getLabel(),
+							new CFormField($th_scheme->getView())
+						])
+						->addItem([
+							$th_scheme_reverse->getLabel(),
+							new CFormField($th_scheme_reverse->getView())
+						])
+				)
+				->addItem(
+					(new CFormGrid())
+						->addItem([
+							$th_mode->getLabel(),
+							new CFormField($th_mode->getView())
+						])
+						->addItem([
+							$th_binary->getLabel(),
+							new CFormField($th_binary->getView())
+						])
+						->addItem([
+							$th_fill->getLabel(),
+							new CFormField($th_fill->getView())
+						])
+						->addItem([
+							$th_fill_opacity->getLabel(),
+							new CFormField($th_fill_opacity->getView())
+						])
+				)
+		);
+
+	$columns = (new CDiv())
 		->addClass(ZBX_STYLE_GRID_COLUMNS)
 		->addClass(ZBX_STYLE_GRID_COLUMNS_2)
 		->addItem(
@@ -114,8 +276,27 @@ function getDisplayOptionsTab(CWidgetFormView $form, array $fields): CDiv {
 					new CFormField($simple_triggers->getView())
 				])
 				->addItem([
+					$simple_triggers_limit->getLabel(),
+					new CFormField($simple_triggers_limit->getView())
+				])
+				->addItem([
 					$working_time->getLabel(),
 					new CFormField($working_time->getView())
+				])
+				->addItem($show_hostnames !== null
+					? [
+						$show_hostnames->getLabel(),
+						new CFormField($show_hostnames->getView())
+					]
+					: null
+				)
+				->addItem([
+					$rt_default_view->getLabel(),
+					new CFormField($rt_default_view->getView())
+				])
+				->addItem([
+					$rt_default_interval->getLabel(),
+					new CFormField($rt_default_interval->getView())
 				])
 		)
 		->addItem(
@@ -138,7 +319,31 @@ function getDisplayOptionsTab(CWidgetFormView $form, array $fields): CDiv {
 					$suppress_zero_values->getLabel(),
 					new CFormField($suppress_zero_values->getView())
 				])
+				->addItem([
+					$gradient->getLabel(),
+					new CFormField($gradient->getView())
+				])
+				->addItem([
+					$gradient_intensity->getLabel(),
+					new CFormField($gradient_intensity->getView())
+				])
+				->addItem([
+					$gradient_direction->getLabel(),
+					new CFormField($gradient_direction->getView())
+				])
+				->addItem([
+					$rt_default_compare->getLabel(),
+					new CFormField($rt_default_compare->getView())
+				])
+				->addItem([
+					$rt_default_clip->getLabel(),
+					new CFormField($rt_default_clip->getView()),
+					$persist_runtime->getLabel(),
+					new CFormField($persist_runtime->getView())
+				])
 		);
+
+	return [$columns, $thresholds_fieldset];
 }
 
 function getTimePeriodTab(CWidgetFormView $form, array $fields): CFormGrid {
@@ -146,7 +351,6 @@ function getTimePeriodTab(CWidgetFormView $form, array $fields): CFormGrid {
 		->setDateFormat(ZBX_FULL_DATE_TIME)
 		->setFromPlaceholder(_('YYYY-MM-DD hh:mm:ss'))
 		->setToPlaceholder(_('YYYY-MM-DD hh:mm:ss'));
-
 	$form->registerField($time_period_field);
 
 	$form_grid = new CFormGrid();
@@ -176,6 +380,7 @@ function getAxesTab(CWidgetFormView $form, array $fields): CDiv {
 			->setPlaceholder(_('value'))
 			->setWidth(ZBX_TEXTAREA_TINY_WIDTH)
 	);
+	$lefty_unsigned = $form->registerField(new CWidgetFieldCheckBoxView($fields['lefty_unsigned']));
 	$righty = $form->registerField(new CWidgetFieldCheckBoxView($fields['righty']));
 	$righty_scale = $form->registerField(new CWidgetFieldSelectView($fields['righty_scale']));
 	$righty_min = $form->registerField(
@@ -190,6 +395,7 @@ function getAxesTab(CWidgetFormView $form, array $fields): CDiv {
 			->setPlaceholder(_('value'))
 			->setWidth(ZBX_TEXTAREA_TINY_WIDTH)
 	);
+	$righty_unsigned = $form->registerField(new CWidgetFieldCheckBoxView($fields['righty_unsigned']));
 	$axisx = $form->registerField(new CWidgetFieldCheckBoxView($fields['axisx']));
 
 	return (new CDiv())
@@ -220,6 +426,10 @@ function getAxesTab(CWidgetFormView $form, array $fields): CDiv {
 						$lefty_static_units->getView()
 					])
 				])
+				->addItem([
+					$lefty_unsigned->getLabel(),
+					new CFormField($lefty_unsigned->getView())
+				])
 		)
 		->addItem(
 			(new CFormGrid())
@@ -246,6 +456,10 @@ function getAxesTab(CWidgetFormView $form, array $fields): CDiv {
 						$righty_static_units->getView()
 					])
 				])
+				->addItem([
+					$righty_unsigned->getLabel(),
+					new CFormField($righty_unsigned->getView())
+				])
 		)
 		->addItem(
 			(new CFormGrid())->addItem([
@@ -257,8 +471,38 @@ function getAxesTab(CWidgetFormView $form, array $fields): CDiv {
 
 function getLegendTab(CWidgetFormView $form, array $fields): CDiv {
 	$legend = $form->registerField(new CWidgetFieldCheckBoxView($fields['legend']));
-	$legend_statistic = $form->registerField(new CWidgetFieldCheckBoxView($fields['legend_statistic']));
+	$legend_position = $form->registerField(new CWidgetFieldRadioButtonListView($fields['legend_position']));
+
+	// Legacy min/avg/max checkbox migrates into the ordered column list on
+	// edit: seed the list when it is empty and the old flag is set.
+	if ($fields['legend_stat_cols']->getValue() === []
+			&& $fields['legend_statistic']->getValue() == WidgetForm::LEGEND_STATISTIC_ON) {
+		$fields['legend_stat_cols']->setValue([
+			CWidgetFieldLegendStats::STAT_MIN,
+			CWidgetFieldLegendStats::STAT_AVG,
+			CWidgetFieldLegendStats::STAT_MAX
+		]);
+	}
+
+	$legend_stat_cols = $form->registerField(
+		(new CWidgetFieldLegendStatsView($fields['legend_stat_cols']))
+			->setFieldHint(
+				makeHelpIcon([
+					_('Ordered statistic columns for the legend (drag to reorder, up to 8). All values describe the series as drawn.'), BR(),
+					_(' - diff: max - min; diff (%): (max - min) / avg × 100.'), BR(),
+					_(' - variance / stddev: sample (n-1) spread.'), BR(),
+					_(' - sum: sum of the drawn points; total: rate × time integral (per-second rates convert, e.g. bps to bytes; needs an update interval or Rate sample coverage).'), BR(),
+					_(' - p10/p25/median/p90/p99: percentiles (nearest rank).'), BR(),
+					_(' - time in breach (%): share of the window at or above the WORST absolute threshold (requires Thresholds in Displaying options; shows "-" otherwise).')
+				])
+			)
+	);
+	$legend_stat_rate_base = $form->registerField(new CWidgetFieldRadioButtonListView($fields['legend_stat_rate_base']));
+	$legend_stat_rate_coverage = $form->registerField(
+		(new CWidgetFieldTextBoxView($fields['legend_stat_rate_coverage']))->setPlaceholder(_('item update interval'))
+	);
 	$legend_aggregation = $form->registerField(new CWidgetFieldCheckBoxView($fields['legend_aggregation']));
+	$legend_width_pct = $form->registerField(new CWidgetFieldRangeControlView($fields['legend_width_pct']));
 	$legend_lines_mode_field = $form->registerField(new CWidgetFieldRadioButtonListView($fields['legend_lines_mode']));
 	$legend_lines = $form->registerField(new CWidgetFieldRangeControlView($fields['legend_lines']));
 	$legend_columns = $form->registerField(new CWidgetFieldRangeControlView($fields['legend_columns']));
@@ -273,16 +517,32 @@ function getLegendTab(CWidgetFormView $form, array $fields): CDiv {
 					new CFormField($legend->getView())
 				])
 				->addItem([
-					$legend_statistic->getLabel(),
-					new CFormField($legend_statistic->getView())
+					$legend_position->getLabel(),
+					new CFormField($legend_position->getView())
+				])
+				->addItem([
+					$legend_stat_cols->getLabel(),
+					new CFormField($legend_stat_cols->getView())
 				])
 				->addItem([
 					$legend_aggregation->getLabel(),
 					new CFormField($legend_aggregation->getView())
 				])
+				->addItem([
+					$legend_stat_rate_base->getLabel(),
+					new CFormField($legend_stat_rate_base->getView())
+				])
+				->addItem([
+					$legend_stat_rate_coverage->getLabel(),
+					new CFormField($legend_stat_rate_coverage->getView())
+				])
 		)
 		->addItem(
 			(new CFormGrid())
+				->addItem([
+					$legend_width_pct->getLabel(),
+					new CFormField($legend_width_pct->getView())
+				])
 				->addItem([
 					$legend_lines_mode_field->getLabel(),
 					new CFormField($legend_lines_mode_field->getView())

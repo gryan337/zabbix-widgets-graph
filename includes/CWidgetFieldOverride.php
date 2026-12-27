@@ -5,9 +5,6 @@ namespace Modules\RMESvgGraph\Includes;
 
 use Zabbix\Widgets\CWidgetField;
 
-/**
- * Class for override widget field used in Graph widget configuration overrides tab.
- */
 class CWidgetFieldOverride extends CWidgetField {
 
 	public const DEFAULT_VIEW = CWidgetFieldOverrideView::class;
@@ -30,12 +27,16 @@ class CWidgetFieldOverride extends CWidgetField {
 				'fill'				=> ['type' => API_INT32, 'in' => implode(',', range(0, 10))],
 				'missingdatafunc'	=> ['type' => API_INT32, 'in' => implode(',', [SVG_GRAPH_MISSING_DATA_NONE, SVG_GRAPH_MISSING_DATA_CONNECTED, SVG_GRAPH_MISSING_DATA_TREAT_AS_ZERO, SVG_GRAPH_MISSING_DATA_LAST_KNOWN])],
 				'axisy'				=> ['type' => API_INT32, 'in' => implode(',', [GRAPH_YAXIS_SIDE_LEFT, GRAPH_YAXIS_SIDE_RIGHT])],
-				'timeshift'			=> ['type' => API_TIME_UNIT, 'in' => implode(':', [ZBX_MIN_TIMESHIFT, ZBX_MAX_TIMESHIFT])]
+				'invert_values'		=> ['type' => API_INT32, 'in' => implode(',', [CWidgetFieldDataSet::INVERT_VALUES_OFF, CWidgetFieldDataSet::INVERT_VALUES_ON])],
+				'timeshift'			=> ['type' => API_TIME_UNIT, 'in' => implode(':', [ZBX_MIN_TIMESHIFT, ZBX_MAX_TIMESHIFT])],
+				'custom_multiplier'	=> ['type' => API_NUMERIC]
 			]]);
 	}
 
 	public function getOverrideOptions(): array {
-		return ['color', 'color_palette', 'width', 'type', 'transparency', 'fill', 'pointsize', 'missingdatafunc', 'axisy', 'timeshift'];
+		return ['color', 'color_palette', 'width', 'type', 'transparency', 'fill', 'pointsize', 'missingdatafunc',
+			'axisy', 'invert_values', 'timeshift', 'custom_multiplier'
+		];
 	}
 
 	public function setValue($value): self {
@@ -78,7 +79,6 @@ class CWidgetFieldOverride extends CWidgetField {
 
 	public function toApi(array &$widget_fields = []): void {
 		foreach ($this->getValue() as $index => $value) {
-
 			foreach ($value['hosts'] as $host_index => $pattern_item) {
 				$widget_fields[] = [
 					'type' => ZBX_WIDGET_FIELD_TYPE_STR,
@@ -98,7 +98,7 @@ class CWidgetFieldOverride extends CWidgetField {
 			foreach ($this->getOverrideOptions() as $option) {
 				if (array_key_exists($option, $value)) {
 					$widget_fields[] = [
-						'type' => ($option === 'color' || $option === 'timeshift')
+						'type' => ($option === 'color' || $option === 'timeshift' || $option === 'custom_multiplier')
 							? ZBX_WIDGET_FIELD_TYPE_STR
 							: ZBX_WIDGET_FIELD_TYPE_INT32,
 						'name' => $this->name.'.'.$index.'.'.$option,

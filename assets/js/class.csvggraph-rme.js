@@ -1,6 +1,15 @@
-
-/**
+/*
  * JQuery class that initializes interactivity for SVG graph.
+ *
+ * Fork provenance: upstream baseline js/class.csvggraph.js (Zabbix 7.4.15),
+ * registered as $.fn.svggraphrme so it coexists with the stock plugin.
+ * Deltas vs upstream:
+ *  - hintbox improvements: per-metric sorting of hintbox rows; rows are
+ *    uncapped (no hint_max_rows) - the core .hintbox-container scrolls;
+ *  - host-version compat seams for 7.4.x and 8.0.x hosts:
+ *    target.event_x/event_y deleted after positioning so the older 7.4
+ *    positionElement() cursor cache cannot go stale (no-ops on newer hosts);
+ *    Focuser is missing before 7.4.9, so fall back to the Overlay methods.
  *
  * Supported options:
  *  - SBox - time range selector;
@@ -26,10 +35,9 @@
 		['T', 1000**4],
 		['G', 1000**3],
 		['M', 1000**2],
-		['K', 1000],
-		['B', 1]
+		['K', 1000]
 	]);
-	
+
 	const sMultiplier = new Map([
 		['y', 86400 * 365],
 		['M', 86400 * 30],
@@ -37,12 +45,14 @@
 		['h', 3600],
 		['m', 60],
 		['s', 1],
-		['ms', 0.001]
+		['ms', 0.001],
+		['µs', 1e-6],
+		['ns', 1e-9]
 	]);
 
 	function _isNumeric(x) {
 		return !isNaN(parseFloat(x)) && isFinite(x);
-        }
+	}
 
 	function _handleDateStr(x, regex) {
 		var datematch = x.matchAll(regex);
@@ -53,9 +63,9 @@
 			}
 		}
 		return x;
-        }
+	}
 
-	function _checkIfDate(x) {
+	function checkIfDate(x) {
 		if (_isNumeric(x)) {
 			return x;
 		}
@@ -83,7 +93,7 @@
 			}
 		}
 
-		var s_reone = /^(\-?\d*\.?\d*E?\-?\d*)(ms|y|M|d|h|m|s)\s{0,}(\d*\.?\d*)(ms|y|M|d|h|m|s){0,1}\s{0,}(\d*\.?\d*)(ms|y|M|d|h|m|s){0,1}/g;
+		var s_reone = /^(\-?\d*\.?\d*E?\-?\d*)(ms|µs|ns|y|M|d|h|m|s)\s{0,}(\d*\.?\d*)(ms|µs|ns|y|M|d|h|m|s){0,1}\s{0,}(\d*\.?\d*)(ms|µs|ns|y|M|d|h|m|s){0,1}/g;
 		var s_retwo = /^< 1 ms/g;
 		var s_matchone = x.matchAll(s_reone);
 		var s_matchtwo = x.matchAll(s_retwo);
@@ -114,8 +124,8 @@
 		if (x == 'Never') {
 			return '0';
 		}
-		
-		var date_reone = /^(Mon|Tue|Wed|Thus|Fri|Sat|Sun)\s+([0-9]{2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*([0-9]{4})/g;
+
+		var date_reone = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([0-9]{2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*([0-9]{4})/g;
 		x = _handleDateStr(x, date_reone);
 		if (_isNumeric(x)) {
 			return x;
@@ -123,12 +133,9 @@
 
 		var date_retwo = /^([0-9]{4})-([0-9]{2})-([0-9]{2})\s{1,}([0-9]{2}):([0-9]{2}):([0-9]{2})\s*(AM|PM)?/g;
 		x = _handleDateStr(x, date_retwo);
-		if (_isNumeric(x)) {
-			return x;
-		}
 
 		return x;
-        }
+	}
 
 	function sortHelper(x) {
 		var v = x.v;
@@ -138,72 +145,47 @@
 
 		var splitx = v.split(/(\s+)/).filter( function(e) { return e.trim().length > 0; } );
 
-		var configured_units = x.g.dataset.units;
+		var configured_units = x.g.dataset.units || '';
 		if (configured_units.startsWith('!')) {
 			return splitx[0];
 		}
 
 		if (DateUnits.includes(configured_units)) {
-			v = _checkIfDate(v);
+			v = checkIfDate(v);
 			return v;
 		}
 
-		var value;
-		if (splitx.length == 2) {
-			var numValue = splitx[0];
+		// Numeric value (scaled by a leading K/M/G/... suffix on the unit token
+		// when present) or null when the label has no leading number - e.g.
+		// multi-word units ("900 req per s") parse from the first token; a
+		// non-numeric label yields null so the comparator never sees NaN.
+		if (splitx.length >= 1 && _isNumeric(splitx[0])) {
+			var numValue = parseFloat(splitx[0]);
 			var units_in_display = splitx[1];
 
-			if (_isNumeric(numValue)) {
-				if (units_in_display !== undefined) {
-					var multiplier = Multiplier.get(units_in_display.charAt(0));
+			if (units_in_display !== undefined) {
+				var multiplier = Multiplier.get(units_in_display.charAt(0));
 
-					if (multiplier) {
-						value = parseFloat(numValue) * multiplier;
-					}
-					else {
-						value = numValue;
-					}
-				}
-				else {
-					value = numValue;
+				if (multiplier) {
+					return numValue * multiplier;
 				}
 			}
-			else {
-				value = x.toString();
-			}
-		}
-		else {
-			if (splitx.length == 1) {
-				var numValue = splitx[0];
-				if (_isNumeric(numValue)) {
-					value = numValue;
-				}
-				else {
-					value = x.toString();
-				}
-			}
-			else {
-				value = x.toString();
-			}
+			return numValue;
 		}
 
-		return value;
-
+		return null;
 	}
 
-	// Makes SBox selection cancelable pressing Esc.
 	function sBoxKeyboardInteraction(e) {
 		if (e.keyCode == 27) {
 			destroySBox(e, e.data.graph);
 		}
 	}
 
-	// Disable text selection in document when move mouse pressed cursor.
 	function disableSelect(e) {
 		e.preventDefault();
 	}
 
-	// Cancel SBox and unset its variables.
 	function destroySBox(e, graph) {
 		var graph = graph || e.data.graph,
 			data = graph.data('options');
@@ -223,8 +205,8 @@
 
 	/**
 	 * Function removes SBox related $(document) event listeners:
-	 * - if no other widget have active SBox;
-	 * - to avoid another call of destroySBox on 'mouseup' (in case if user has pressed ESC).
+	 *  - if no other widget have active SBox;
+	 *  - to avoid another call of destroySBox on 'mouseup' (in case if user has pressed ESC).
 	 */
 	function dropDocumentListeners(e, graph) {
 		let widgets_boxing = 0; // Number of widgets with active SBox.
@@ -250,59 +232,225 @@
 		}
 	}
 
-	// Destroy hintbox, unset its variables and event listeners.
+	// Dash vocabulary for the hintbox overlay swatches - must match the
+	// stroke-dasharray values in widget.css so the swatch reads as the drawn
+	// geometry.
+	var OVERLAY_DASH = {trend: '9 5', forecast: '5 3', pband: '2 4', band: '7 3 2 3'};
+
+	// Pinned hintboxes are draggable by a grab strip in the header (8.0
+	// main.js:509-522 / drag_listeners :888-941; no 7.4 host ships the
+	// machinery, so the module supplies handle and listeners). One drag at a
+	// time; the temporary global style rule keeps the cursor shape and stops
+	// underlying elements from receiving events mid-drag, exactly as 8.0 does.
+	var drag_style = null;
+	var drag_el = null;
+	var drag_dx = 0;
+	var drag_dy = 0;
+	var drag_pending = false;
+
+	function pinnedDragStart(e) {
+		drag_style = document.createElement('style');
+		document.head.appendChild(drag_style);
+		drag_style.sheet.insertRule(
+			'* { user-select: none; pointer-events: none; cursor: grabbing !important; }'
+		);
+
+		drag_el = e.target.offsetParent;
+		drag_dx = e.clientX - drag_el.offsetLeft;
+		drag_dy = e.clientY - drag_el.offsetTop;
+
+		document.addEventListener('mousemove', pinnedDragMove);
+		document.addEventListener('mouseup', pinnedDragStop);
+	}
+
+	function pinnedDragMove(e) {
+		if (drag_pending) {
+			return;
+		}
+
+		drag_pending = true;
+
+		requestAnimationFrame(function () {
+			if (drag_el === null) {
+				drag_pending = false;
+				return;
+			}
+
+			var parent = drag_el.classList.contains('hintbox-position-fixed')
+				? document.body
+				: drag_el.offsetParent;
+			var rect = drag_el.getBoundingClientRect();
+
+			var max_left = parent.scrollWidth - rect.width;
+			var max_top = parent.scrollHeight - rect.height;
+
+			drag_el.style.left = Math.min(Math.max(0, e.clientX - drag_dx), max_left) + 'px';
+			drag_el.style.top = Math.min(Math.max(0, e.clientY - drag_dy), max_top) + 'px';
+
+			drag_pending = false;
+		});
+	}
+
+	function pinnedDragStop() {
+		drag_style.remove();
+		drag_el = null;
+		drag_pending = false;
+
+		document.removeEventListener('mousemove', pinnedDragMove);
+		document.removeEventListener('mouseup', pinnedDragStop);
+	}
+
+	// Presence-gated twice: an 8.0 core creates its own handle in createBox
+	// (skip entirely), and pre-7.4.15 hosts have no .hintbox-header yet (make
+	// one). The handle lands after the close button, the 8.0 DOM order.
+	function makePinnedBoxDraggable(box) {
+		if (box.querySelector('.hintbox-draggable-handle') !== null) {
+			return;
+		}
+
+		box.classList.add('hintbox-static');
+
+		var header = box.querySelector('.hintbox-header');
+
+		if (header === null) {
+			header = document.createElement('div');
+			header.classList.add('hintbox-header');
+			box.prepend(header);
+		}
+
+		var handle = document.createElement('div');
+		handle.classList.add('hintbox-draggable-handle');
+		handle.addEventListener('mousedown', pinnedDragStart);
+		header.append(handle);
+	}
+
 	function destroyHintbox(graph) {
 		var data = graph.data('options'),
 			hbox = graph.data('hintbox') || null;
 
 		if (hbox !== null && (data.isHintBoxFrozen === false && data.isTriggerHintBoxFrozen === false)) {
 			graph.removeAttr('data-expanded');
-			removeFromOverlaysStack(graph.hintboxid);
+			removeFromOverlaysStack(graph[0].hintboxid);
 			graph.off('mouseup', makeHintboxStatic);
 			graph.removeData('hintbox');
+			graph.removeData('hint_sig');
+			graph.removeData('hint_rows');
 			hbox.remove();
 
-			if (graph.observer !== undefined) {
-				graph.observer.disconnect();
+			if (graph[0].observer !== undefined) {
+				graph[0].observer.disconnect();
 
-				delete graph.observer;
+				delete graph[0].observer;
 			}
 		}
 	}
 
-	// Hide vertical helper line and highlighted data points.
 	function hideHelper(graph) {
 		graph.find('.svg-helper').attr({'x1': -10, 'x2': -10});
 		graph.find('.svg-point-highlight').attr({'cx': -10, 'cy': -10});
 	}
 
 	// Create a new hintbox and stick it to certain position where user has clicked.
+	// execCommand fallback for contexts where the async clipboard is denied.
+	function fallbackCopy(text) {
+		var ta = document.createElement('textarea');
+		ta.value = text;
+		document.body.appendChild(ta);
+		ta.select();
+		document.execCommand('copy');
+		ta.remove();
+	}
+
 	function makeHintboxStatic(e, graph) {
 		var graph = graph || e.data.graph,
 			data = graph.data('options'),
 			hbox = graph.data('hintbox'),
-			content = hbox ? hbox.find('> div') : null;
+			content = hbox ? hbox.find('.svg-graph-hintbox') : null;
 
-		// Destroy old hintbox to make new one with close button.
 		destroyHintbox(graph);
 
 		if (content) {
-			// Should be put inside hintBoxItem to use functionality of hintBox.
-			graph.hintBoxItem = hintBox.createBox(e, graph, content, '', true, 'top: 0; left: 0',
-				graph.closest('.dashboard-grid-widget-container'), false
-			);
+			graph[0].hintBoxItem = hintBox.createBox(e, graph[0], content[0], '', true, false, '.wrapper', false);
+
+			makePinnedBoxDraggable(graph[0].hintBoxItem[0]);
 
 			if (graph.data('simpleTriggersHintbox')) {
 				data.isTriggerHintBoxFrozen = true;
 			}
 			else {
 				data.isHintBoxFrozen = true;
+
+				// Frozen value hintbox gets a "Copy values" action: time line
+				// plus one name<TAB>value row per visible series.
+				var widget = graph.data('widget');
+				var box = graph[0].hintBoxItem;
+
+				if (widget && box && box[0].querySelector('.rme-hintbox-copy') === null
+						&& box[0].querySelector('ul') !== null) {
+					var clock = null;
+					var cr = widget._svg_options ? widget._svg_options.client_render : null;
+
+					if (cr && e && e.clientX !== undefined) {
+						var offx = e.clientX - graph.offset().left;
+						clock = Number(cr.time_from)
+							+ (offx - data.dimX) / data.dimW * (Number(cr.time_to) - Number(cr.time_from));
+					}
+
+					var btn = document.createElement('button');
+					btn.type = 'button';
+					btn.className = 'rme-hintbox-copy';
+					btn.textContent = t('Copy values');
+					btn.addEventListener('click', function () {
+						var lines = [];
+						if (clock !== null) {
+							lines.push(widget._formatClock(clock));
+						}
+						box[0].querySelectorAll('ul li').forEach(function (li) {
+							var txt = li.textContent.trim();
+							var cut = txt.lastIndexOf(': ');
+							lines.push(cut === -1 ? txt : txt.slice(0, cut) + '\t' + txt.slice(cut + 2));
+						});
+						var ack = function () {
+							btn.textContent = t('Copied');
+							setTimeout(function () { btn.textContent = t('Copy values'); }, 900);
+						};
+						var text = lines.join('\n');
+						if (navigator.clipboard && navigator.clipboard.writeText) {
+							navigator.clipboard.writeText(text).then(ack, function () {
+								fallbackCopy(text);
+								ack();
+							});
+						}
+						else {
+							fallbackCopy(text);
+							ack();
+						}
+					});
+					// Bottom bar on the box root, OUTSIDE the scrolling
+					// .hintbox-container, so the button stays visible however
+					// long the row list is. Own class only: reusing
+					// svg-graph-hintbox here would make the silent-mode
+					// rebuild's find('.svg-graph-hintbox').replaceWith()
+					// clobber the bar.
+					var bar = document.createElement('div');
+					bar.className = 'rme-hintbox-copybar';
+					bar.appendChild(btn);
+					box[0].appendChild(bar);
+				}
+
+				// Pinned rows become selection controls (8.0 pinned-hintbox
+				// family); wired at freeze time because transient hintboxes
+				// are rebuilt per mousemove.
+				if (widget && box) {
+					widget._onPinnedHintboxOpen(box[0]);
+				}
 			}
 
 			graph.data('widget')._pauseUpdating();
 
-			graph.hintBoxItem.on('onDeleteHint.hintBox', function(e) {
+			graph[0].hintBoxItem.on('onDeleteHint.hintBox', function(e) {
 				graph.data('widget')._resumeUpdating();
+				graph.data('widget')._onPinnedHintboxClose();
 
 				data.isTriggerHintBoxFrozen = false;
 				data.isHintBoxFrozen = false; // Unfreeze because only unfrozen hintboxes can be removed.
@@ -310,15 +458,23 @@
 				destroyHintbox(graph);
 			});
 
-			repositionHintBox(e, graph);
+			delete graph[0].event_x;
+			delete graph[0].event_y;
+			hintBox.positionElement(e, graph[0], graph[0].hintBoxItem);
 
-			Overlay.prototype.recoverFocus.call({'$dialogue': graph.hintBoxItem});
-			Overlay.prototype.containFocus.call({'$dialogue': graph.hintBoxItem});
+			if (typeof Focuser !== 'undefined') {
+				Focuser.recoverFocus(graph[0].hintBoxItem[0]);
+				Focuser.containFocus(graph[0].hintBoxItem[0]);
+			}
+			else {
+				Overlay.prototype.recoverFocus.call({'$dialogue': graph[0].hintBoxItem});
+				Overlay.prototype.containFocus.call({'$dialogue': graph[0].hintBoxItem});
+			}
 
 			graph
 				.off('mouseup', hintboxSilentMode)
 				.on('mouseup', {graph: graph}, hintboxSilentMode);
-			graph.data('hintbox', graph.hintBoxItem);
+			graph.data('hintbox', graph[0].hintBoxItem);
 		}
 	}
 
@@ -342,8 +498,14 @@
 		}
 	}
 
-	// Method to start selection of some horizontal area in graph.
 	function startSBoxDrag(e) {
+		// Shift-drag is the range-inspect brush (class.widget.js); it reads
+		// the range without changing the time window, so the sbox must not
+		// claim the gesture.
+		if (e.shiftKey) {
+			return;
+		}
+
 		e.stopPropagation();
 
 		var graph = e.data.graph,
@@ -362,7 +524,6 @@
 		}
 	}
 
-	// Method to recalculate selected area during mouse move.
 	function moveSBoxMouse(e) {
 		e.stopPropagation();
 
@@ -397,7 +558,7 @@
 
 			var seconds = Math.round(Math.abs(data.end - data.start) * data.spp),
 				label = formatTimestamp(seconds, false, true)
-					+ (seconds < data.minPeriod ? ' [min 1' + t('S_MINUTE_SHORT') + ']'  : '');
+					+ (seconds < data.minPeriod ? ' [min 1' + t('S_MINUTE_SHORT') + ']' : '');
 
 			$stxt
 				.text(label)
@@ -441,7 +602,13 @@
 							return;
 						}
 
-						widget._startUpdating();
+						// _forceUpdate(), not _startUpdating(): the base-class freshness
+						// guard only exempts the stock 'svggraph' type, so a plain
+						// _startUpdating() here is silently swallowed for this widget -
+						// the feedback/broadcast below updates every OTHER panel while
+						// the sbox origin keeps its old window (see _update() override
+						// in class.widget.js).
+						widget._forceUpdate();
 						widget.feedback({time_period});
 						widget.broadcast({
 							[CWidgetsData.DATA_TYPE_TIME_PERIOD]: time_period
@@ -496,134 +663,263 @@
 			});
 	}
 
-	// Read SVG nodes and find closest past value to the given x in each data set.
+	// Parsed-geometry cache for the hover path: geometry and labels are
+	// parsed once per paint and reused by every mousemove (the parse is the
+	// dominant hover cost at high series/point counts). Any mutation inside
+	// the svg clears the cache; the per-mousemove writers
+	// (.svg-point-highlight, .svg-helper, .rme-graph-crosshair) are filtered
+	// out so hovering cannot invalidate its own cache.
+	function ensureGeomCache(graph) {
+		var cache = graph.__rmeGeomCache;
+
+		if (cache === undefined) {
+			cache = {series: new Map()};
+			cache.observer = new MutationObserver(function (mutations) {
+				for (var i = 0, l = mutations.length; l > i; i++) {
+					var target = mutations[i].target;
+
+					if (target.nodeType === 1 && target.classList
+							&& (target.classList.contains('svg-point-highlight')
+								|| target.classList.contains('svg-helper')
+								|| target.classList.contains('rme-graph-crosshair'))) {
+						continue;
+					}
+
+					cache.series.clear();
+					return;
+				}
+			});
+			cache.observer.observe(graph, {subtree: true, childList: true, attributes: true});
+			graph.__rmeGeomCache = cache;
+		}
+
+		return cache.series;
+	}
+
+	// Coordinates stay the attribute STRINGS and the scans apply the same
+	// conversions the uncached code applied, so cached and uncached results
+	// are byte-identical. The .svg-point-highlight circle is excluded: it is
+	// the group's first child, so it can never win a "last match in DOM
+	// order" scan, and its label is always null.
+	function buildSeriesGeometry(node) {
+		var geom = {
+			type: node.getAttribute('data-set'),
+			entries: [],
+			tol: getDataPointTolerance(node),
+			hl: node.querySelectorAll('.svg-point-highlight')[0]
+		};
+
+		switch (geom.type) {
+			case 'points':
+				var circle_nodes = node.querySelectorAll('circle:not(.svg-point-highlight)');
+
+				for (var c = 0, cl = circle_nodes.length; cl > c; c++) {
+					geom.entries.push({
+						x: circle_nodes[c].getAttribute('cx'),
+						y: circle_nodes[c].getAttribute('cy'),
+						v: circle_nodes[c].getAttribute('label')
+					});
+				}
+				break;
+
+			case 'bar':
+				var polygons_nodes = node.querySelectorAll('polygon');
+
+				for (var c = 0, cl = polygons_nodes.length; cl > c; c++) {
+					var coord = polygons_nodes[c].getAttribute('points').split(' ').map(function (val) {
+						return val.split(',');
+					});
+
+					// Always gate on the polygon's own left edge (x1). data-px
+					// (the coalesced group's left edge) is NOT monotone in DOM
+					// order once a sub-pixel group fans out into side-by-side
+					// sub-stacks: they all carry the same data-px = group_x1,
+					// so for any hover x >= group_x1 they ALL qualify and the
+					// DOM-last one (often an off-canvas 0-height tail poly)
+					// wins - reading "0" for every metric while nonzero bars
+					// sit under the cursor. x1 IS monotone (each sub-stack
+					// sits to the right of the previous), so "last with
+					// x1 <= x" is the polygon actually under the cursor.
+					geom.entries.push({
+						x: coord[0][0],
+						y: coord[1][1],
+						v: polygons_nodes[c].getAttribute('label'),
+						p: (coord[2][0] - coord[0][0]) / 2,
+						s: polygons_nodes[c].getAttribute('data-px')
+					});
+				}
+				break;
+
+			case 'staircase':
+			case 'line':
+				// Only elements carrying a label hold samples. The group also
+				// contains the highlight circle, area fill and min/max lines,
+				// which have none. Vertices are matched to labels one element
+				// at a time, so one element can never shift another's values.
+				var data_nodes = node.children;
+
+				for (var n = 0, nl = data_nodes.length; n < nl; n++) {
+					var label = data_nodes[n].getAttribute('label');
+
+					if (!label) {
+						continue;
+					}
+
+					var labels = label.split(','),
+						direction_string = data_nodes[n].tagName.toLowerCase() === 'circle'
+							? '_' + data_nodes[n].getAttribute('cx') + ','
+								+ data_nodes[n].getAttribute('cy')
+							: data_nodes[n].getAttribute('d');
+
+					if (!direction_string) {
+						continue;
+					}
+
+					var direction = ED // Edge transforms 'd' attribute.
+						? direction_string.replace(/([ML])\s(\d+)\s(\d+)/g, '$1$2,$3').split(' ')
+						: direction_string.split(' ');
+
+					for (var index = 0, len = direction.length; index < len; index++) {
+						var point = direction[index].substr(1).split(','),
+							value = labels[geom.type === 'line' ? index : Math.ceil(index / 2)];
+
+						geom.entries.push({
+							x: point[0],
+							y: point[1],
+							v: value === undefined ? null : value,
+							// 'L' continues the current path part; 'M'/'_' starts
+							// a new part / isolated circle, so nothing is drawn
+							// between the previous point and this one.
+							isL: direction[index].charAt(0) === 'L'
+						});
+					}
+				}
+				break;
+		}
+
+		return geom;
+	}
+
+	// Rightmost entry whose x (parseInt, as the scans always compared) is
+	// <= x, or -1. Entries are in draw order: x is non-decreasing within a
+	// series (fragments are emitted sorted by start x and are time-disjoint),
+	// so a binary search returns the same index the old tail-first linear
+	// scan found, at O(log n) per series per mousemove.
+	function bisectLast(entries, x) {
+		var lo = 0,
+			hi = entries.length - 1,
+			ans = -1,
+			mid;
+
+		while (lo <= hi) {
+			mid = (lo + hi) >> 1;
+
+			if (x >= parseInt(entries[mid].x)) {
+				ans = mid;
+				lo = mid + 1;
+			}
+			else {
+				hi = mid - 1;
+			}
+		}
+
+		return ans;
+	}
+
 	function findValues(graph, x) {
 		var data_sets = [],
-			nodes = graph.querySelectorAll('[data-set]');
+			nodes = graph.querySelectorAll('[data-set]'),
+			cache = ensureGeomCache(graph);
 
 		for (var i = 0, l = nodes.length; l > i; i++) {
-			var px = -10,
+			// Legend interaction hides deselected series with display:none rather
+			// than removing them from the DOM; skip those so the hintbox only
+			// lists visible series.
+			if (nodes[i].style && nodes[i].style.display === 'none') {
+				continue;
+			}
+
+			var geom = cache.get(nodes[i]);
+
+			if (geom === undefined) {
+				geom = buildSeriesGeometry(nodes[i]);
+				cache.set(nodes[i], geom);
+			}
+
+			var entries = geom.entries,
+				px = -10,
 				py = -10,
 				pv = null,
 				pp = 0,
-				ps = 0;
+				ps = 0,
+				nx = null,
+				ny = null;
 
-			// Find matching X points.
-			switch (nodes[i].getAttribute('data-set')) {
-				case 'points':
-					var test_x = Math.min(x, +nodes[i].lastChild.getAttribute('cx')),
-						circle_nodes = nodes[i].querySelectorAll('circle'),
-						points = [];
+			// Find matching X points ("last match in DOM order" throughout).
+			switch (geom.type) {
+			case 'points':
+				if (entries.length > 0) {
+					var test_x = Math.min(x, +entries[entries.length - 1].x);
+					var c = bisectLast(entries, test_x);
 
-					for (var c = 0, cl = circle_nodes.length; cl > c; c++) {
-						if (test_x >= parseInt(circle_nodes[c].getAttribute('cx'))) {
-							points.push(circle_nodes[c]);
-						}
+					if (c >= 0) {
+						px = entries[c].x;
+						py = entries[c].y;
+						pv = entries[c].v;
 					}
+				}
+				break;
 
-					var point = points.slice(-1)[0];
-					if (typeof point !== 'undefined') {
-						px = point.getAttribute('cx');
-						py = point.getAttribute('cy');
-						pv = point.getAttribute('label');
+			case 'bar':
+				px = 0;
+				py = 0;
+
+				var c = bisectLast(entries, x);
+
+				if (c >= 0) {
+					px = entries[c].x;
+					py = entries[c].y;
+					pv = entries[c].v;
+					pp = entries[c].p;
+					ps = entries[c].s;
+				}
+				break;
+
+			case 'staircase':
+			case 'line':
+				var index = bisectLast(entries, x);
+
+				// Blank labels are undrawn helper vertices (stacked
+				// interpolation, crossing pinches); the nearest REAL
+				// sample to the left is the value under the cursor.
+				while (index >= 0 && entries[index].v === '') {
+					index--;
+				}
+
+				if (index >= 0) {
+					px = entries[index].x;
+					py = entries[index].y;
+					pv = entries[index].v;
+
+					// Capture the next drawn segment endpoint (same
+					// part only) so the hintbox row-highlight can test
+					// proximity to the actual line/step under the
+					// cursor instead of just the sample Y.
+					if (index + 1 < entries.length && entries[index + 1].isL) {
+						nx = parseInt(entries[index + 1].x);
+						ny = parseInt(entries[index + 1].y);
 					}
-					break;
-
-				case 'bar':
-					var polygons_nodes = nodes[i].querySelectorAll('polygon');
-					var points = [];
-					var pp = 0;
-
-					for (var c = 0, cl = polygons_nodes.length; cl > c; c++) {
-						var coord = polygons_nodes[c].getAttribute('points').split(' ').map(function (val) {
-							return val.split(',');
-						});
-						if (polygons_nodes[c].getAttribute('data-px') == coord[0][0]) {
-							if (x >= parseInt(coord[0][0])) {
-								points.push(polygons_nodes[c]);
-							}
-						}
-						else {
-							if (x >= parseInt(polygons_nodes[c].getAttribute('data-px'))) {
-								points.push(polygons_nodes[c]);
-							}
-						}
-					}
-
-					px = 0;
-					py = 0;
-
-					var point = points.slice(-1)[0];
-					if (typeof point !== 'undefined') {
-						var coord = point.getAttribute('points').split(' ').map(function (val) {
-							return val.split(',');
-						});
-						px = coord[0][0];
-						py = coord[1][1];
-						pv = point.getAttribute('label');
-						pp = (coord[2][0] - coord[0][0]) / 2;
-						ps = point.getAttribute('data-px');
-					}
-					break;
-
-				case 'staircase':
-				case 'line':
-					var direction_string = '',
-						labels = [],
-						data_set = nodes[i].getAttribute('data-set'),
-						data_nodes = nodes[i].childNodes,
-						elmnt_label,
-						cx,
-						cy;
-
-					for (var index = 0, len = data_nodes.length; index < len; index++) {
-						elmnt_label = data_nodes[index].getAttribute('label');
-
-						if (elmnt_label) {
-							labels.push(elmnt_label);
-
-							if (data_nodes[index].tagName.toLowerCase() === 'circle') {
-								cx = data_nodes[index].getAttribute('cx');
-								cy = data_nodes[index].getAttribute('cy');
-								direction_string += ' _' + cx + ',' + cy;
-							}
-							else {
-								direction_string += ' ' + data_nodes[index].getAttribute('d');
-							}
-						}
-					}
-
-					labels = labels.join(',').split(',');
-
-					var direction = ED // Edge transforms 'd' attribute.
-							? direction_string.substr(1).replace(/([ML])\s(\d+)\s(\d+)/g, '$1$2\,$3').split(' ')
-							: direction_string.substr(1).split(' '),
-						index = direction.length,
-						point,
-						point_label;
-
-					while (index) {
-						index--;
-						point = direction[index].substr(1).split(',');
-						point_label = labels[data_set === 'line' ? index : Math.ceil(index / 2)];
-
-						if (x >= parseInt(point[0]) && point_label !== '') {
-							px = point[0];
-							py = point[1];
-							pv = point_label;
-							break;
-						}
-					}
-					break;
+				}
+				break;
 			}
 
-			data_sets.push({g: nodes[i], x: px, y: py, v: pv, p: pp, s: ps});
+			data_sets.push({g: nodes[i], x: px, y: py, v: pv, p: pp, s: ps, nx: nx, ny: ny,
+				tol: geom.tol, hl: geom.hl});
 		}
 
 		return data_sets;
 	}
 
-	// Find what problems matches in time to the given x.
 	function findProblems(graph, x) {
 		var problems = [],
 			problem_start,
@@ -642,7 +938,6 @@
 		return problems;
 	}
 
-	// Set position of vertical helper line.
 	function setHelperPosition(e, graph) {
 		var data = graph.data('options');
 		graph.find('.svg-helper').attr({
@@ -661,6 +956,11 @@
 	function getDataPointTolerance(ds) {
 		var data_tag = ds.querySelector(':not(.svg-point-highlight)');
 
+		// A series with no samples in the period draws only the highlight circle.
+		if (data_tag === null) {
+			return 0;
+		}
+
 		if (data_tag.tagName.toLowerCase() === 'circle') {
 			return +ds.childNodes[1].getAttribute('r');
 		}
@@ -669,45 +969,15 @@
 		}
 	}
 
-	// Position hintbox near current mouse position.
-	function repositionHintBox(e, graph) {
-		// Use closest positioned ancestor for offset calculation.
-		var hbox = jQuery(graph.hintBoxItem);
-
-		if (!hbox.parent().is('body')) {
-			hbox.appendTo(document.body);
-		}
-
-		const mouse_distance = 15,
-			page_bottom = jQuery(window.top).scrollTop() + jQuery(window.top).height();
-
-		const left = (document.body.clientWidth >= e.clientX + hbox.outerWidth() + mouse_distance)
-			? e.clientX + mouse_distance
-			: e.clientX - mouse_distance - hbox.outerWidth();
-
-		let top = e.pageY;
-		top = page_bottom >= top + hbox.outerHeight() + mouse_distance
-			? top + mouse_distance
-			: top - mouse_distance - hbox.outerHeight();
-
-		if (top < 0) top = 0;
-
-		hbox.css({
-			'left': left,
-			'top': top,
-			'z-index': 9999,
-			'position': 'absolute',
-			'pointer-events': 'auto'
-		});
-	}
-
-	// Show problem or value hintbox.
 	function showHintbox(e, graph) {
 		var graph = graph || e.data.graph,
 			data = graph.data('options'),
 			hbox = graph.data('hintbox') || null,
 			offsetX = e.clientX - graph.offset().left,
 			html = null,
+			hint_sig = null,
+			hint_rows = null,
+			ov_rows = null,
 			in_x = false,
 			in_values_area = false,
 			in_problem_area = false;
@@ -721,7 +991,6 @@
 			return;
 		}
 
-		// Check if mouse in the horizontal area in which hintbox must be shown.
 		in_x = (data.dimX <= offsetX && offsetX <= data.dimX + data.dimW);
 		in_problem_area = in_x && (data.dimY + data.dimH <= e.offsetY && e.offsetY <= data.dimY + data.dimH + 15);
 		in_values_area = in_x && (data.dimY <= e.offsetY && e.offsetY <= data.dimY + data.dimH);
@@ -732,10 +1001,11 @@
 
 			var problems = findProblems(graph[0], e.offsetX),
 				problems_total = problems.length;
+
 			if (problems_total > 0) {
 				var tbody = jQuery('<tbody>');
 
-				problems.slice(0, data.hintMaxRows).forEach(function(val, i) {
+				problems.forEach(function (val, i) {
 					tbody.append(
 						jQuery('<tr>')
 							.append(jQuery('<td>').append(jQuery('<a>', {'href': val.url}).text(val.clock)))
@@ -744,23 +1014,19 @@
 								: val.r_clock)
 							)
 							.append(jQuery('<td>').append(
-								jQuery('<span>', { 'class': val.status_color }).text(val.status))
+								jQuery('<span>', {'class': val.status_color}).text(val.status))
 							)
 							.append(jQuery('<td>', {'class': val.severity}).text(val.name))
 					);
 				});
 
 				html = jQuery('<div>')
-						.addClass('svg-graph-hintbox')
-						.append(
-							jQuery('<table>')
-								.addClass('list-table compact-view')
-								.append(tbody)
-						)
-						.append(problems_total > data.hintMaxRows
-							? makeHintBoxFooter(data.hintMaxRows, problems_total)
-							: null
-						);
+					.addClass('svg-graph-hintbox rme-svg-hintbox')
+					.append(
+						jQuery('<table>')
+							.addClass('list-table compact-view')
+							.append(tbody)
+					);
 			}
 		}
 		// Show graph values if mouse is over the graph canvas.
@@ -771,8 +1037,8 @@
 			// Find values.
 			var points = findValues(graph[0], offsetX).map((p,ii) => ({...p, index:ii}))
 			var orig = [...points]
-			var points_total = points.length,
-				show_hint = false,
+
+			var show_hint = false,
 				xy_point = false,
 				tolerance;
 
@@ -788,19 +1054,23 @@
 				}
 			}
 
-			var isBarGraph = !points.some(p => p?.g?.dataset?.set !== 'bar')
-
 			points.sort((a,b) => {
+				if (data.hintBoxSortOption === 0) {
+					return a.g.getAttribute('data-metric').localeCompare(b.g.getAttribute('data-metric'));
+				}
+
+				// Value sort: rows whose label has no parseable value sort last
+				// in either direction (directional-sort rule).
 				var aCmp = sortHelper(a);
 				var bCmp = sortHelper(b);
-				switch (data.hintBoxSortOption) {
-					case 0:
-						return a.g.getAttribute('data-metric').localeCompare(b.g.getAttribute('data-metric'));
-					case 1:
-						return aCmp - bCmp;
-					case 2:
-						return bCmp - aCmp;
-				}
+				aCmp = (aCmp === null) ? null : parseFloat(aCmp);
+				bCmp = (bCmp === null) ? null : parseFloat(bCmp);
+
+				if (aCmp === null && bCmp === null) return 0;
+				if (aCmp === null) return 1;
+				if (bCmp === null) return -1;
+
+				return data.hintBoxSortOption === 1 ? aCmp - bCmp : bCmp - aCmp;
 			});
 
 			/**
@@ -812,13 +1082,11 @@
 					if (!show_hint && point.v !== null) {
 						show_hint = true;
 					}
-
-					tolerance = getDataPointTolerance(point.g);
+					tolerance = point.tol;
 					if (!xy_point && point.v !== null
 							&& (+point.x + tolerance) > e.offsetX && e.offsetX > (+point.x - tolerance)
 							&& (+point.y + tolerance) > e.offsetY && e.offsetY > (+point.y - tolerance)) {
 						xy_point = point;
-						points_total = 1;
 					}
 				});
 			}
@@ -827,20 +1095,25 @@
 			if (show_hint) {
 				html = jQuery('<ul>');
 			}
-			var rows_added = 0;
 
 			var closestPoint = null
 			var allClosePointIndexes = []
 			var offsetY = e.offsetY
-
-			// Find the data under the mouse. orig is in the order of display of one bar from bottom to top.
+			// Decide which hintbox rows to invert. Bars keep the original
+			// column-under-cursor rule; line/staircase/points do a real
+			// proximity test against the drawn geometry so a lone sample far
+			// to the left cannot trigger just because its Y matches.
 			if (orig.length > 1) {
-				for (const p of orig.filter(x => x.x === closestX)) {
-					if (isBarGraph) {
+				for (const p of orig) {
+					if (p.v === null) continue;
+
+					var set = p.g.getAttribute('data-set');
+
+					if (set === 'bar') {
+						if (p.x !== closestX) continue;
 						if (Math.abs(offsetY - p.y) < 2) {
 							allClosePointIndexes.push(p.index)
 						}
-
 						if (offsetY > p.y) {
 							if (!closestPoint) {
 								closestPoint = p
@@ -851,41 +1124,101 @@
 						}
 					}
 					else {
-						if (Math.abs(offsetY - p.y) < 6) {
+						var pxN = parseInt(p.x), pyN = parseInt(p.y);
+						var d;
+
+						if (set === 'points' || p.nx == null) {
+							// Isolated dot, or last point of a part (nothing
+							// drawn to its right): straight 2D distance to it.
+							d = Math.hypot(offsetX - pxN, offsetY - pyN);
+						}
+						else {
+							// Perpendicular distance from the cursor to the
+							// drawn segment [px,py] -> [nx,ny], projection
+							// clamped to the segment. A vertical-only test
+							// goes sub-pixel on steep spikes; this stays
+							// uniform regardless of slope. On a staircase
+							// H-step ny === py so it reduces to |offsetY - py|
+							// within [px, nx].
+							var dx = p.nx - pxN, dy = p.ny - pyN;
+							var len2 = dx * dx + dy * dy;
+							var t = len2 > 0
+								? Math.max(0, Math.min(1,
+									((offsetX - pxN) * dx + (offsetY - pyN) * dy) / len2))
+								: 0;
+							d = Math.hypot(offsetX - (pxN + t * dx),
+									offsetY - (pyN + t * dy));
+						}
+
+						if (d < 7) {
 							allClosePointIndexes.push(p.index)
 						}
 					}
 				}
 			}
 
-			var theme = jQuery('html').attr('theme')
-			var highlightFontColor = 'white'
-			var highlightBackgroundColor = 'black'
-			switch (theme) {
-				case 'dark-theme':
-				case 'hc-dark':
-					highlightFontColor = 'black'
-					highlightBackgroundColor = 'white'
-					break
-				case 'blue-theme':
-					highlightBackgroundColor = '#0a466a'
-					break
+			// Overlay readout rows at the hovered time (widget-side models).
+			var hover_ts = data.timePeriod.from_ts + (offsetX - data.dimX) * data.spp;
+			var ov_widget = graph.data('widget');
+			ov_rows = (ov_widget && typeof ov_widget._overlayHintRows === 'function')
+				? ov_widget._overlayHintRows(hover_ts)
+				: [];
+
+			// Same matched point set as the previous move (same data column,
+			// same exact-point state) means identical rows: only the header
+			// time, the row-highlight classes, the overlay readout values and
+			// the box position depend on the exact cursor pixel. Patch those
+			// in place and skip the row rebuild - at high series counts the
+			// rebuild is the dominant per-move cost.
+			if (data.isHintBoxFrozen === false) {
+				hint_sig = points.map(function(p) {
+					return p.index + ':' + p.x + ':' + (p.v === null ? 'n' : p.v);
+				}).join('|') + '#' + (xy_point === false ? -1 : xy_point.index)
+					+ '#ov:' + ov_rows.map(function(r) { return r.key; }).join(',');
+
+				var prev_rows = graph.data('hint_rows');
+
+				if (hbox !== null && prev_rows && hint_sig === graph.data('hint_sig')
+						&& hbox[0].querySelector('.svg-graph-hintbox .header') !== null) {
+					var hdr = hbox[0].querySelector('.svg-graph-hintbox .header');
+					var time = new CDate((data.timePeriod.from_ts + (offsetX - data.dimX) * data.spp) * 1000);
+
+					hdr.innerHTML = time.format(PHP_ZBX_FULL_DATE_TIME);
+
+					// Overlay values track the cursor time continuously.
+					var ov_texts = hbox[0].querySelectorAll('.rme-hintbox-overlay-text');
+					for (var oi = 0; oi < ov_texts.length && oi < ov_rows.length; oi++) {
+						ov_texts[oi].textContent = ov_rows[oi].text;
+					}
+
+					var lis = hbox[0].querySelectorAll('.svg-graph-hintbox li');
+					for (var ri = 0; ri < lis.length && ri < prev_rows.length; ri++) {
+						var row_on = (closestPoint !== null && closestPoint.index === prev_rows[ri])
+							|| allClosePointIndexes.indexOf(prev_rows[ri]) !== -1;
+						lis[ri].classList.toggle('svg-graph-hintbox-row-highlight', row_on);
+					}
+
+					graph[0].hintBoxItem = hbox;
+					delete graph[0].event_x;
+					delete graph[0].event_y;
+					hintBox.positionElement(e, graph[0], graph[0].hintBoxItem);
+					return;
+				}
 			}
 
 			let maxDecimals = 0;
 			points.forEach(num => {
-				if (num.v !== null && (xy_point == false || xy_point === num)) {
+				if (num.v !== null && (xy_point === false || xy_point === num)) {
 					let decimals = (num.v.toString().split(' ')[0].split('.')[1] || '').length;
 					maxDecimals = Math.max(maxDecimals, decimals);
 				}
 			});
-
 			if (maxDecimals > 3) {
 				maxDecimals = 3;
 			}
 
 			points.forEach(function(point) {
-				var point_highlight = point.g.querySelectorAll('.svg-point-highlight')[0];
+				var point_highlight = point.hl;
 
 				if (point.v !== null && (xy_point === false || xy_point === point)) {
 					point_highlight.setAttribute('cx', point.x);
@@ -895,21 +1228,40 @@
 						point_highlight.setAttribute('cx', parseInt(point.x) + parseInt(point.p));
 					}
 
-					if (show_hint && data.hintMaxRows > rows_added) {
+					if (show_hint) {
 						var innerSpan = jQuery('<span>')
-						.css('background-color', point.g.getAttribute('data-color'))
-						.addClass('svg-graph-hintbox-item-color')
+							.css('background-color', point.g.getAttribute('data-color'))
+							.addClass('svg-graph-hintbox-item-color')
 
-						var li = jQuery('<li>').css('display', 'flex').css('align-items', 'center')
+						// width:auto overrides stock '.svg-graph-hintbox li
+						// {width: fit-content}' (added upstream in 7.4.15 /
+						// 8.0) so every row stretches to the <ul> width;
+						// margin-left:auto on the value span then right-
+						// aligns against a common edge and the leftContainer
+						// 40px right-margin becomes the MINIMUM gap, not the
+						// only gap.
+						var li = jQuery('<li>').css('display', 'flex').css('align-items', 'center').css('width', 'auto')
 
-						if (closestPoint && closestPoint.index === point.index || allClosePointIndexes.find(c => c === point.index) > -1) {
-							li.css('background-color', highlightBackgroundColor).css('color', highlightFontColor)
+						if (closestPoint && closestPoint.index === point.index ||
+							allClosePointIndexes.find(c => c === point.index) > -1) {
+							li.addClass('svg-graph-hintbox-row-highlight')
 						}
 
-						var part1text = point.g.getAttribute('data-metric') + ': ';
+						// Row identity for the pinned-hintbox selection wiring
+						// (_onPinnedHintboxOpen); class and itemid attrs match
+						// the 8.0 core row contract, data-metric is the
+						// module's selection key, data-index the dataset index
+						// (tie-breaker for clones sharing name and itemid).
+						li.addClass('has-broadcast-data')
+							.attr('data-metric', point.g.getAttribute('data-metric') || '')
+							.attr('data-itemid', point.g.getAttribute('data-itemid') || '')
+							.attr('data-itemids', point.g.getAttribute('data-itemids') || '')
+							.attr('data-index', point.g.getAttribute('data-index') || '');
 
+						var part1text = point.g.getAttribute('data-metric') + ': ';
 						var part2text = point.v;
-						var part2parts = point.v.split(' ' );
+
+						var part2parts = point.v.split(' ');
 						if (part2parts.length <= 2 && !DateUnits.includes(point.g.dataset.units)) {
 							var num = parseFloat(part2parts[0]).toFixed(maxDecimals);
 							var units = part2parts[1];
@@ -919,12 +1271,18 @@
 							}
 						}
 						var leftContainer = jQuery('<span>').css('display', 'flex').css('align-items', 'center').css('margin-right', '40px');
-						leftContainer.append(innerSpan).append(part1text);
+
+						// Text node, never a string: jQuery .append(string) HTML-parses,
+						// so markup in an item name would execute (stored XSS).
+						leftContainer.append(innerSpan).append(document.createTextNode(part1text));
 
 						var part2span = jQuery('<span>').text(part2text).css('margin-left', 'auto');
 
 						li.append(leftContainer).append(part2span).appendTo(html);
-						rows_added++;
+						if (hint_rows === null) {
+							hint_rows = [];
+						}
+						hint_rows.push(point.index);
 					}
 				}
 				else {
@@ -934,21 +1292,49 @@
 			});
 
 			if (show_hint) {
-				// Calculate time at mouse position.
 				const time = new CDate((data.timePeriod.from_ts + (offsetX - data.dimX) * data.spp) * 1000);
 
 				html = jQuery('<div>')
-					.addClass('svg-graph-hintbox')
+					.addClass('svg-graph-hintbox rme-svg-hintbox')
 					.append(
 						jQuery('<div>')
 							.addClass('header')
 							.html(time.format(PHP_ZBX_FULL_DATE_TIME))
 					)
-					.append(html)
-					.append(points_total > data.hintMaxRows
-						? makeHintBoxFooter(data.hintMaxRows, points_total)
-						: null
-					);
+					.append(html);
+
+				// Overlay readout: one row per drawn overlay, swatch = series
+				// color in the overlay's dash pattern.
+				if (ov_rows !== null && ov_rows.length > 0) {
+					var foot = jQuery('<div>').addClass('rme-hintbox-overlays');
+
+					for (const r of ov_rows) {
+						var ov_row = jQuery('<div>').addClass('rme-hintbox-overlay-row');
+
+						if (r.dash !== null) {
+							var sw = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+							sw.setAttribute('class', 'rme-hintbox-overlay-swatch');
+							sw.setAttribute('width', '22');
+							sw.setAttribute('height', '6');
+							sw.setAttribute('aria-hidden', 'true');
+							var ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+							ln.setAttribute('x1', '1');
+							ln.setAttribute('y1', '3');
+							ln.setAttribute('x2', '21');
+							ln.setAttribute('y2', '3');
+							ln.setAttribute('stroke', r.color);
+							ln.setAttribute('stroke-width', '2');
+							ln.setAttribute('stroke-dasharray', OVERLAY_DASH[r.dash] || '');
+							sw.appendChild(ln);
+							ov_row.append(sw);
+						}
+
+						ov_row.append(jQuery('<span>').addClass('rme-hintbox-overlay-text').text(r.text));
+						foot.append(ov_row);
+					}
+
+					html.append(foot);
+				}
 			}
 		}
 		else {
@@ -957,9 +1343,7 @@
 
 		if (html !== null) {
 			if (hbox === null) {
-				hbox = hintBox.createBox(e, graph, html, '', false, false,
-					jQuery('<div>'), false
-				).appendTo(document.body);
+				hbox = hintBox.createBox(e, graph[0], html[0], '', false, false, '.wrapper', false);
 
 				graph
 					.off('mouseup', makeHintboxStatic)
@@ -967,31 +1351,24 @@
 				graph.data('hintbox', hbox);
 			}
 			else {
-				hbox.find('> div').replaceWith(html);
+				hbox.find('.svg-graph-hintbox').replaceWith(html);
 			}
 
-			graph.hintBoxItem = hbox;
-			repositionHintBox(e, graph);
+			graph.data('hint_sig', hint_sig);
+			graph.data('hint_rows', hint_rows);
+			graph[0].hintBoxItem = hbox;
+			// 7.4.9 compat: that host's positionElement caches the first
+			// e.clientX/Y on target.event_x/y and reuses it on every call;
+			// clear so each mousemove re-reads the current cursor. 7.4.15+
+			// uses a local const and these deletes are no-ops.
+			delete graph[0].event_x;
+			delete graph[0].event_y;
+			hintBox.positionElement(e, graph[0], graph[0].hintBoxItem);
 		}
 
 		if (html === null && (in_values_area || in_problem_area)) {
 			destroyHintbox(graph);
 		}
-	}
-
-	// Function creates hintbox footer.
-	function makeHintBoxFooter(num_displayed, num_total) {
-		return jQuery('<div>')
-			.addClass('table-paging')
-			.append(
-				jQuery('<div>')
-					.addClass('paging-btn-container')
-					.append(
-						jQuery('<div>')
-							.text(sprintf(t('S_DISPLAYING_FOUND'), num_displayed, num_total))
-							.addClass('table-stats')
-					)
-		);
 	}
 
 	var methods = {
@@ -1006,7 +1383,6 @@
 						showProblems: widget._svg_options.show_problems,
 						showSimpleTriggers: widget._svg_options.show_simple_triggers,
 						hintBoxSortOption: widget._svg_options.hintbox_sort,
-						hintMaxRows: widget._svg_options.hint_max_rows,
 						isHintBoxFrozen: false,
 						isTriggerHintBoxFrozen: false,
 						spp: widget._svg_options.spp || null,
@@ -1042,7 +1418,7 @@
 			if (widget._svg_options.sbox) {
 				graph
 					.on('dblclick', function() {
-						hintBox.hideHint(graph, true);
+						hintBox.hideHint(graph[0], true);
 
 						const widget = graph.data('widget');
 
@@ -1056,7 +1432,10 @@
 									return;
 								}
 
-								widget._startUpdating();
+								// _forceUpdate(), not _startUpdating() - same freshness-guard
+								// swallow as the sbox path above: the origin panel must
+								// refresh itself on double-click zoom-out too.
+								widget._forceUpdate();
 								widget.feedback({time_period});
 								widget.broadcast({
 									[CWidgetsData.DATA_TYPE_TIME_PERIOD]: time_period
@@ -1081,7 +1460,6 @@
 		graph = graph || e.data.graph;
 		const data = graph.data('options');
 		let hbox = graph.data('hintbox') || null;
-
 		graph.data('simpleTriggersHintbox', false);
 		let html = null;
 
@@ -1094,20 +1472,17 @@
 			return;
 		}
 
-		// Check if mouse in the horizontal area in which hintbox must be shown.
 		const triggers = findTriggers(graph[0], e.offsetY);
 		if (data.isTriggerHintBoxFrozen === false && triggers) {
 			hideHelper(graph);
 
-			const triggers_length = triggers.length;
-			if (triggers_length > 0) {
+			if (triggers.length > 0) {
 				const hint_body = jQuery('<ul></ul>');
 
 				const trigger_areas = triggers.filter((val) => {
 					if (val.begin_position > e.offsetX) {
 						return false;
 					}
-
 					if (e.offsetX > val.end_position) {
 						return false;
 					}
@@ -1119,27 +1494,28 @@
 					return;
 				}
 
-				triggers.slice(0, data.hintMaxRows).forEach((val, i) => {
+				// Rows and hover marks all come from the
+				// x-filtered set - a trigger line the cursor is not over must
+				// not be listed. Text node, never a string: jQuery
+				// .append(string) HTML-parses, so markup in a trigger
+				// description would execute (stored XSS).
+				trigger_areas.forEach((val, i) => {
 					hint_body.append(
 						jQuery('<li>')
-							.text(val.trigger + ' [' + val.constant + ']')
 							.append(
 								jQuery('<span>')
 									.css('background-color', val.color)
 									.addClass('svg-graph-hintbox-trigger-color')
 							)
+							.append(document.createTextNode(`${val.trigger} [${val.constant}]`))
 					)
 
 					val.elem.classList.toggle('svg-graph-simple-trigger-hover', true)
 				});
 
 				html = jQuery('<div>')
-					.addClass('svg-graph-hintbox')
+					.addClass('svg-graph-hintbox rme-svg-hintbox')
 					.append(hint_body)
-					.append(triggers_length > data.hintMaxRows
-						? makeHintBoxFooter(data.hintMaxRows, triggers_length)
-						: null
-					);
 
 				graph.data('simpleTriggersHintbox', true);
 			}
@@ -1147,21 +1523,26 @@
 
 		if (html !== null) {
 			if (hbox === null) {
-				hbox = hintBox.createBox(e, graph, html, '', false, false,
-					graph.closest('.dashboard-grid-widget-container'), false
-				);
+				hbox = hintBox.createBox(e, graph[0], html[0], '', false, false, '.wrapper', false);
 
 				graph
 					.off('mouseup', makeHintboxStatic)
 					.on('mouseup', {graph: graph}, makeHintboxStatic);
+
 				graph.data('hintbox', hbox);
 			}
 			else {
-				hbox.find('> div').replaceWith(html);
+				hbox.find('.svg-graph-hintbox').replaceWith(html);
 			}
 
-			graph.hintBoxItem = hbox;
-			repositionHintBox(e, graph);
+			graph[0].hintBoxItem = hbox;
+			// 7.4.9 compat: that host's positionElement caches the first
+			// e.clientX/Y on target.event_x/y and reuses it on every call;
+			// clear so each mousemove re-reads the current cursor. 7.4.15+
+			// uses a local const and these deletes are no-ops.
+			delete graph[0].event_x;
+			delete graph[0].event_y;
+			hintBox.positionElement(e, graph[0], graph[0].hintBoxItem);
 		}
 		else {
 			destroyHintbox(graph);
@@ -1175,7 +1556,6 @@
 		[...graph.querySelectorAll('.svg-graph-simple-trigger.svg-graph-simple-trigger-hover')].map(
 			(elem) => elem.classList.toggle('svg-graph-simple-trigger-hover', false)
 		);
-
 
 		for (var i = 0, l = nodes.length; l > i; i++) {
 			const trigger_y = parseInt(nodes[i].getAttribute('y1'));

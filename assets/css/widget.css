@@ -1,191 +1,601 @@
+/* =========================================================================
+   Edit form
+   ========================================================================= */
+
 form.dashboard-widget-svggraph-rme {
   max-width: 1330px;
   min-width: 1120px;
-  width: 100vw; }
-  form.dashboard-widget-svggraph-rme .graph-widget-config-tabs {
-    grid-column: 1 / -1; }
-  form.dashboard-widget-svggraph-rme .graph-widget-config-tabs > .tabs-nav {
-    border-top: 1px solid var(--graph-border); }
-  form.dashboard-widget-svggraph-rme .graph-widget-config-tabs .ui-tabs-nav {
-    position: sticky;
-    top: 0;
-    background: var(--graph-background);
-    z-index: 3; }
-  form.dashboard-widget-svggraph-rme .table-forms-container, form.dashboard-widget-svggraph-rme .browser-warning-container {
-    border: 1px solid var(--graph-border);
-    border-top: none; }
-  form.dashboard-widget-svggraph-rme .table-forms-separator {
-    padding: 0; }
-  form.dashboard-widget-svggraph-rme .dataset-head,
-  form.dashboard-widget-svggraph-rme .dataset-body.list-accordion-item-body {
-    display: contents; }
-  form.dashboard-widget-svggraph-rme .dataset-head .multiselect-control {
-    overflow: hidden;
-    margin: -2px;
-    padding: 2px; }
-    form.dashboard-widget-svggraph-rme .dataset-head .multiselect-control .multiselect {
-      overflow: hidden;
-      flex-grow: 1; }
-  form.dashboard-widget-svggraph-rme .dataset-body .form-grid {
-    padding-top: 0; }
-    form.dashboard-widget-svggraph-rme .dataset-body .form-grid:first-child {
-      grid-column-start: 5; }
-  form.dashboard-widget-svggraph-rme .list-item-actions {
-    grid-column: span 1 / -1;
-    text-align: right; }
-  form.dashboard-widget-svggraph-rme .items-list {
-    grid-column: 4 / span 3; }
-  form.dashboard-widget-svggraph-rme .list-vertical-accordion {
-    position: relative;
-    overflow: visible;
-    margin-top: -5px;
-    margin-bottom: 5px; }
-    form.dashboard-widget-svggraph-rme .list-vertical-accordion .sortable:not(.sortable-disabled) .list-accordion-item > .drag-icon + label {
-      cursor: grab; }
-  form.dashboard-widget-svggraph-rme .list-accordion-item {
-    position: relative;
-    display: grid;
-    grid-template-columns: 5px 100px 24px 24px 1fr 1fr 24px;
-    grid-gap: 10px;
-    align-items: start;
-    padding: 5px 0; }
-    form.dashboard-widget-svggraph-rme .list-accordion-item > .drag-icon {
-      height: 24px;
-      margin-left: -2px; }
-    form.dashboard-widget-svggraph-rme .list-accordion-item > label {
-      pointer-events: initial;
-      overflow: hidden;
-      line-height: 24px;
-      text-align: left;
-      text-overflow: ellipsis; }
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-opened::before {
-      content: ' ';
-      position: absolute;
-      top: 24px;
-      bottom: 0;
-      left: 136px;
-      width: 2px;
-      background: var(--graph-border); }
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .multiselect {
-      height: 24px;
-      overflow: hidden; }
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .table-forms-separator {
-      border: none; }
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .single-item-table thead,
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .single-item-table tfoot,
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .single-item-table .table-col-handle,
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .single-item-table .table-col-action {
-      display: none; }
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-body {
-      display: none; }
-    form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .items-list {
-      padding-left: 0; }
-  form.dashboard-widget-svggraph-rme .single-item-table .table-col-handle {
-    width: 12px; }
-  form.dashboard-widget-svggraph-rme .single-item-table .table-col-no {
-    width: 20px; }
-  form.dashboard-widget-svggraph-rme .single-item-table .table-col-color {
-    width: 24px; }
-  form.dashboard-widget-svggraph-rme .single-item-table .table-col-action {
-    width: 55px; }
-  form.dashboard-widget-svggraph-rme .single-item-table th {
-    padding: 5px 5px 5px 0; }
-  form.dashboard-widget-svggraph-rme .single-item-table .single-item-table-row td {
-    padding: 0 5px 5px 0; }
-  form.dashboard-widget-svggraph-rme .single-item-table th:first-child,
-  form.dashboard-widget-svggraph-rme .single-item-table td:first-child {
-    padding-left: 5px; }
-  form.dashboard-widget-svggraph-rme .single-item-table tfoot td {
-    padding: 5px 5px 5px 10px; }
-  form.dashboard-widget-svggraph-rme .single-item-table tbody:not(:empty) + tfoot td {
-    padding-top: 0; }
-  form.dashboard-widget-svggraph-rme .single-item-table .reference-hint {
-    margin-right: 4px; }
-    form.dashboard-widget-svggraph-rme .single-item-table .reference-hint::before {
-      font-size: 16px;
-      color: #4796c4; }
-  form.dashboard-widget-svggraph-rme .single-item-table .unavailable-widget .reference-hint::before {
-    color: var(--unavail-color); }
-  form.dashboard-widget-svggraph-rme .single-item-table .unavailable-widget a {
-    color: var(--unavail-color); }
-  form.dashboard-widget-svggraph-rme .override-host-field-view {
-    overflow: hidden;
-    margin: -2px;
-    padding: 2px; }
-    form.dashboard-widget-svggraph-rme .override-host-field-view .multiselect {
-      overflow: hidden;
-      flex-grow: 1; }
-  form.dashboard-widget-svggraph-rme .overrides-list {
-    position: relative;
-    margin: -5px 0 -5px 15px; }
-  form.dashboard-widget-svggraph-rme .overrides-list-item {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr 24px;
-    grid-gap: 5px 10px;
-    align-items: start;
-    padding: 5px 0;
-    overflow: visible;
-    margin-top: -5px;
-    margin-bottom: -5px; }
-    form.dashboard-widget-svggraph-rme .overrides-list-item .drag-icon {
-      position: absolute;
-      top: 5px;
-      left: -17px;
-      height: 24px; }
-    form.dashboard-widget-svggraph-rme .overrides-list-item .multiselect-control {
-      overflow: hidden;
-      margin: -2px;
-      padding: 2px; }
-      form.dashboard-widget-svggraph-rme .overrides-list-item .multiselect-control .multiselect {
-        overflow: hidden;
-        flex-grow: 1; }
-  form.dashboard-widget-svggraph-rme .overrides-foot {
-    padding: 5px 0; }
-  form.dashboard-widget-svggraph-rme .overrides-options-list {
-    grid-column: 1 / -1;
-    padding: 0 24px 8px 0;
-    border-bottom: 1px solid var(--overrides-border);
-    white-space: normal; }
-    form.dashboard-widget-svggraph-rme .overrides-options-list li {
-      display: inline-block;
-      margin-bottom: 2px;
-      vertical-align: middle;
-      white-space: nowrap; }
-      form.dashboard-widget-svggraph-rme .overrides-options-list li > div {
-        padding: 1px 0 1px 1px;
-        background-color: var(--overrides-options-bg);
-        border-radius: 2px;
-        line-height: 22px; }
-        form.dashboard-widget-svggraph-rme .overrides-options-list li > div span {
-          padding-left: 8px;
-          color: var(--overrides-options-text); }
-        form.dashboard-widget-svggraph-rme .overrides-options-list li > div input[type=text] {
-          width: 85px;
-          min-height: 22px;
-          border-style: none; }
-      form.dashboard-widget-svggraph-rme .overrides-options-list li .color-picker {
-        line-height: 22px; }
-      form.dashboard-widget-svggraph-rme .overrides-options-list li:not(:last-child) {
-        margin-right: 5px; }
-    form.dashboard-widget-svggraph-rme .overrides-options-list .btn-icon {
-      min-width: 18px;
-      margin: -1px 0;
-      color: var(--overrides-options-text); }
-      form.dashboard-widget-svggraph-rme .overrides-options-list .btn-icon:hover, form.dashboard-widget-svggraph-rme .overrides-options-list .btn-icon:focus {
-        color: var(--icon-hover-color); }
-    form.dashboard-widget-svggraph-rme .overrides-options-list .color-picker .color-picker-preview {
-      width: 20px;
-      min-width: 20px;
-      height: 20px;
-      margin: 1px 0 1px 1px; }
-  form.dashboard-widget-svggraph-rme .no-items-message {
-    display: none;
-    line-height: 24px;
-    color: var(--no-items-text); }
+  width: min(100vw - 42px, calc(var(--modal-max-width) - 22px));
+}
+
+form.dashboard-widget-svggraph-rme .graph-widget-config-tabs {
+  grid-column: 1 / -1;
+}
+
+form.dashboard-widget-svggraph-rme .graph-widget-config-tabs > .tabs-nav {
+  border-top: 1px solid var(--rme-form-border);
+}
+
+form.dashboard-widget-svggraph-rme .graph-widget-config-tabs .ui-tabs-nav {
+  position: sticky;
+  top: 0;
+  background: var(--rme-form-bg);
+  border-top-left-radius: var(--surface-border-radius);
+  border-top-right-radius: var(--surface-border-radius);
+  z-index: 3;
+}
+
+form.dashboard-widget-svggraph-rme .graph-widget-config-tabs .ui-tabs-nav > li:first-child a:hover {
+  border-top-left-radius: var(--surface-border-radius);
+}
+
+form.dashboard-widget-svggraph-rme .table-forms-container,
+form.dashboard-widget-svggraph-rme .browser-warning-container {
+  border: 1px solid var(--rme-form-border);
+  border-top: none;
+}
+
+form.dashboard-widget-svggraph-rme .table-forms-separator {
+  padding: 0;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head,
+form.dashboard-widget-svggraph-rme .dataset-body.list-accordion-item-body {
+  display: contents;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head .multiselect-control {
+  overflow: hidden;
+  margin: -2px;
+  padding: 2px;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head .multiselect-control .multiselect {
+  overflow: hidden;
+  flex-grow: 1;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-body .form-grid {
+  grid-template-columns: auto 1fr;
+  grid-auto-rows: auto;
+  padding-top: 0;
+}
+
+/* TODO: hide the labels of fields that don't apply to the formula dataset. */
+form.dashboard-widget-svggraph-rme .dataset-body .form-grid > label {
+  text-align: right;
+  min-width: 80px;
+  max-width: 120px;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-body .form-grid:first-child {
+  grid-column-start: 5;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-body .form-grid .table-tags {
+  max-width: 453px;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-body .form-grid .table-tags .table-tags-input {
+  min-width: 100px;
+  max-width: 130px;
+  width: 100%;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-body .form-grid .table-tags z-select {
+  min-width: 120px;
+}
+
+form.dashboard-widget-svggraph-rme .list-item-actions {
+  grid-column: span 1 / -1;
+  text-align: right;
+}
+
+form.dashboard-widget-svggraph-rme .items-list {
+  grid-column: 4 / span 3;
+}
+
+form.dashboard-widget-svggraph-rme .list-vertical-accordion {
+  position: relative;
+  overflow: visible;
+  margin-top: -5px;
+  margin-bottom: 5px;
+}
+
+form.dashboard-widget-svggraph-rme .list-vertical-accordion .sortable:not(.sortable-disabled) .list-accordion-item > .drag-icon + label {
+  cursor: grab;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5px 100px 24px 24px 1fr 1fr 24px;
+  grid-gap: 10px;
+  align-items: start;
+  padding: 5px 0;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item > .drag-icon {
+  height: 24px;
+  margin-left: -2px;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item > label {
+  pointer-events: initial;
+  overflow: hidden;
+  line-height: 24px;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-opened::before {
+  content: ' ';
+  position: absolute;
+  top: 24px;
+  bottom: 0;
+  left: 136px;
+  width: 2px;
+  background: var(--rme-form-border);
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .multiselect {
+  height: 24px;
+  overflow: hidden;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .table-forms-separator {
+  border: none;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .single-item-table thead,
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .single-item-table tfoot,
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .single-item-table .table-col-handle,
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-head .single-item-table .table-col-action {
+  display: none;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-body {
+  display: none;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .items-list {
+  padding-left: 0;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .table-col-handle {
+  width: 12px;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .table-col-no {
+  width: 20px;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .table-col-color {
+  width: 24px;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .table-col-action {
+  width: 55px;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table th {
+  padding: 5px 5px 5px 0;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .single-item-table-row td {
+  padding: 0 5px 5px 0;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table th:first-child,
+form.dashboard-widget-svggraph-rme .single-item-table td:first-child {
+  padding-left: 5px;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table tfoot td {
+  padding: 5px 5px 5px 10px;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table tbody:not(:empty) + tfoot td {
+  padding-top: 0;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .reference-hint {
+  margin-right: 4px;
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .reference-hint::before {
+  font-size: 16px;
+  color: var(--rme-form-hint);
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .unavailable-widget .reference-hint::before {
+  color: var(--rme-form-unavail);
+}
+
+form.dashboard-widget-svggraph-rme .single-item-table .unavailable-widget a {
+  color: var(--rme-form-unavail);
+}
+
+form.dashboard-widget-svggraph-rme .override-host-field-view {
+  overflow: hidden;
+  margin: -2px;
+  padding: 2px;
+}
+
+form.dashboard-widget-svggraph-rme .override-host-field-view .multiselect {
+  overflow: hidden;
+  flex-grow: 1;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-list {
+  position: relative;
+  margin: -5px 0 -5px 15px;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-list-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr 24px;
+  grid-gap: 5px 10px;
+  align-items: start;
+  padding: 5px 0;
+  overflow: visible;
+  margin-top: -5px;
+  margin-bottom: 5px;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-list-item .drag-icon {
+  position: absolute;
+  top: 5px;
+  left: -17px;
+  height: 24px;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-list-item .multiselect-control {
+  overflow: hidden;
+  margin: -2px;
+  padding: 2px;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-list-item .multiselect-control .multiselect {
+  overflow: hidden;
+  flex-grow: 1;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-foot {
+  padding: 5px 0;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list {
+  grid-column: 1 / -1;
+  padding: 0 24px 8px 0;
+  border-bottom: 1px solid var(--rme-form-overrides-border);
+  white-space: normal;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list li {
+  display: inline-block;
+  margin-bottom: 2px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list li > div {
+  padding: 1px 0 1px 1px;
+  background-color: var(--rme-form-chip-bg);
+  border-radius: 2px;
+  line-height: 22px;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list li > div span {
+  padding-left: 8px;
+  color: var(--rme-form-chip-text);
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list li > div input[type=text] {
+  width: 85px;
+  min-height: 22px;
+  border-style: none;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list li .color-picker {
+  line-height: 22px;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list li:not(:last-child) {
+  margin-right: 5px;
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list .btn-icon {
+  min-width: 18px;
+  margin: -1px 0;
+  color: var(--rme-form-chip-text);
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list .btn-icon:hover,
+form.dashboard-widget-svggraph-rme .overrides-options-list .btn-icon:focus {
+  color: var(--rme-form-icon-hover);
+}
+
+form.dashboard-widget-svggraph-rme .overrides-options-list .color-picker .color-picker-preview {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  margin: 1px 0 1px 1px;
+}
+
+form.dashboard-widget-svggraph-rme .no-items-message {
+  display: none;
+  line-height: 24px;
+  color: var(--rme-form-muted);
+}
 
 div.dashboard-widget-svggraph-rme {
-  overflow-x: hidden; }
+  overflow-x: hidden;
+}
+
+/* =========================================================================
+   Theme tokens
+   =========================================================================
+   Every name carries an --rme- prefix, so they are safe to define on :root,
+   and popups appended to document.body inherit them with no selector list.
+   :root holds the blue values, so an unknown theme degrades to light.
+   popup-shadow is a full box-shadow value: use it as is.
+   Dark blue comments name the variable in Zabbix 8.0 dark-blue-theme.scss.
+   ========================================================================= */
+
+:root {
+  /* edit form */
+  --rme-form-border: #dfe4e7;
+  --rme-form-bg: #ffffff;
+  --rme-form-unavail: #acbbc2;
+  --rme-form-overrides-border: #ebeef0;
+  --rme-form-chip-bg: #768d99;
+  --rme-form-chip-text: #fff;
+  --rme-form-muted: #768d99;
+  --rme-form-icon-hover: #dfe4e7;
+  --rme-form-hint: #4796c4;
+
+  /* widget and popups */
+  --rme-svg-bg: #ffffff;
+  --rme-svg-border: #dfe4e7;
+  --rme-svg-fg: #1f2c33;
+  --rme-svg-fg-secondary: #5b707c;
+  --rme-svg-select: #1f65f1;
+  --rme-svg-select-halo: rgba(255,255,255,.9);
+  --rme-svg-hover-bg: #e0f7ff;
+  --rme-svg-btn-hover-fg: #ffffff;
+  --rme-svg-btn-hover-bg: #02659f;
+  --rme-svg-ring: rgba(30,135,227,.35);
+  --rme-svg-boundary: rgba(0,0,0,.55);
+  --rme-svg-chip-bg: #ebeef0;
+  --rme-svg-popup-bg: #ffffff;
+  --rme-svg-popup-shadow: 0 8px 24px rgba(0,0,0,.18);
+  --rme-svg-scroll-thumb: #94a3b0;
+  --rme-svg-scroll-thumb-hover: #6b7a87;
+  --rme-svg-primary: #d9a500;
+
+  /* pinned hintbox rows */
+  --rme-svg-row-hover: #e8f5ff;
+  --rme-svg-row-selected: #fcf7c2;
+  --rme-svg-row-highlight-bg: var(--rme-svg-btn-hover-bg);
+  --rme-svg-row-highlight-fg: var(--rme-svg-btn-hover-fg);
+}
+
+:root:is([theme="dark-theme"], [theme="dark-classic-theme"]) {
+  /* edit form */
+  --rme-form-border: #303030;
+  --rme-form-bg: #2b2b2b;
+  --rme-form-unavail: #525252;
+  --rme-form-overrides-border: #383838;
+  --rme-form-chip-bg: #4f4f4f;
+  --rme-form-chip-text: #fff;
+  --rme-form-muted: #737373;
+  --rme-form-icon-hover: #dfe4e7;
+  --rme-form-hint: #4796c4;
+
+  /* widget and popups */
+  --rme-svg-bg: #2b2b2b;
+  --rme-svg-border: #454545;
+  --rme-svg-fg: #f2f2f2;
+  --rme-svg-fg-secondary: #8fa6b3;
+  --rme-svg-select: #4796ff;
+  --rme-svg-select-halo: rgba(255,255,255,.9);
+  --rme-svg-hover-bg: #3a3a3a;
+  --rme-svg-btn-hover-fg: #f2f2f2;
+  --rme-svg-btn-hover-bg: #5e737e;
+  --rme-svg-ring: rgba(30,135,227,.35);
+  --rme-svg-boundary: rgba(255,255,255,.45);
+  --rme-svg-chip-bg: #3a3a3a;
+  --rme-svg-popup-bg: #1f1f1f;
+  --rme-svg-popup-shadow: 0 8px 24px rgba(0,0,0,.55);
+  --rme-svg-scroll-thumb: #5a6a7e;
+  --rme-svg-scroll-thumb-hover: #7a90a8;
+  --rme-svg-primary: #ffcc00;
+
+  /* pinned hintbox rows */
+  --rme-svg-row-hover: #454545;
+  --rme-svg-row-selected: #605320;
+  --rme-svg-row-highlight-bg: var(--rme-svg-fg);
+  --rme-svg-row-highlight-fg: var(--rme-svg-bg);
+}
+
+:root[theme="dark-blue-theme"] {
+  /* edit form */
+  --rme-form-border: #003a7a; /* $ui-border-color */
+  --rme-form-bg: #001f42; /* $ui-bg-color */
+  --rme-form-unavail: #626c75; /* $disabled-item-color */
+  --rme-form-overrides-border: #003a7a; /* $ui-border-color */
+  --rme-form-chip-bg: #003a7a; /* $ui-bg-selected-color */
+  --rme-form-chip-text: #e5f1ff; /* $font-color */
+  --rme-form-muted: #939ca4; /* $font-alt-color */
+  --rme-form-icon-hover: #e5f1ff; /* $font-color */
+  --rme-form-hint: #3d98ff; /* $link-color */
+
+  /* widget and popups */
+  --rme-svg-bg: #001f42; /* $ui-bg-color */
+  --rme-svg-border: #0066d9; /* $form-border-color (core popups use #003a7a) */
+  --rme-svg-fg: #e5f1ff; /* $font-color */
+  --rme-svg-fg-secondary: #939ca4; /* $font-alt-color */
+  --rme-svg-select: #c4ddff; /* custom, not a core color */
+  --rme-svg-select-halo: rgba(255,255,255,.9); /* custom */
+  --rme-svg-hover-bg: #004fa8; /* $menu-main-hover-bg-color */
+  --rme-svg-btn-hover-fg: #e5f1ff; /* $btn-color */
+  --rme-svg-btn-hover-bg: #004fa8; /* $btn-hover-bg-color */
+  --rme-svg-ring: #3d98ff; /* $btn-focus-outline-color */
+  --rme-svg-boundary: rgba(255,255,255,.45); /* custom */
+  --rme-svg-chip-bg: #0066d9; /* $btn-bg-color */
+  --rme-svg-popup-bg: #001f42; /* $ui-bg-color */
+  --rme-svg-popup-shadow: 0 4px 20px 0 rgba(0,0,0,.5); /* core .overlay-dialogue */
+  --rme-svg-scroll-thumb: rgba(0,79,168,.85); /* $scrollbar-thumb-color */
+  --rme-svg-scroll-thumb-hover: #0066d9; /* custom (core has no hover) */
+  --rme-svg-primary: #ffcc00; /* custom */
+
+  /* pinned hintbox rows */
+  --rme-svg-row-hover: #003a7a;
+  --rme-svg-row-selected: #0066d9;
+  --rme-svg-row-highlight-bg: var(--rme-svg-btn-hover-bg);
+  --rme-svg-row-highlight-fg: var(--rme-svg-btn-hover-fg);
+}
+
+:root[theme="hc-dark"] {
+  /* edit form */
+  --rme-form-border: #444444;
+  --rme-form-bg: #070707;
+  --rme-form-unavail: #7d7d7d;
+  --rme-form-overrides-border: #333333;
+  --rme-form-chip-bg: #dddddd;
+  --rme-form-chip-text: #000000;
+  --rme-form-muted: #cacaca;
+  --rme-form-icon-hover: #000000;
+  --rme-form-hint: #4796c4;
+
+  /* widget and popups */
+  --rme-svg-bg: #000000;
+  --rme-svg-border: #666666;
+  --rme-svg-fg: #ffffff;
+  --rme-svg-fg-secondary: #999999;
+  --rme-svg-select: #ffffff;
+  --rme-svg-select-halo: rgba(0,0,0,.9);
+  --rme-svg-hover-bg: #3b3b3b;
+  --rme-svg-btn-hover-fg: #333333;
+  --rme-svg-btn-hover-bg: #d3d3d3;
+  --rme-svg-ring: #ffffff;
+  --rme-svg-boundary: rgba(255,255,255,.7);
+  --rme-svg-chip-bg: #333333;
+  --rme-svg-popup-bg: #000000;
+  --rme-svg-popup-shadow: 0 0 0 2px #666666;
+  --rme-svg-scroll-thumb: #5c6b7d;
+  --rme-svg-scroll-thumb-hover: #7a8fa3;
+  --rme-svg-primary: #ffffff;
+
+  /* pinned hintbox rows */
+  --rme-svg-row-hover: #454545;
+  --rme-svg-row-selected: #665200;
+  --rme-svg-row-highlight-bg: var(--rme-svg-fg);
+  --rme-svg-row-highlight-fg: var(--rme-svg-bg);
+}
+
+:root[theme="hc-light"] {
+  /* edit form */
+  --rme-form-border: #9f9f9f;
+  --rme-form-bg: #f3f3f3;
+  --rme-form-unavail: #9f9f9f;
+  --rme-form-overrides-border: #888888;
+  --rme-form-chip-bg: #333333;
+  --rme-form-chip-text: #fff;
+  --rme-form-muted: #333333;
+  --rme-form-icon-hover: #dfe4e7;
+  --rme-form-hint: #4796c4;
+
+  /* widget and popups */
+  --rme-svg-bg: #ffffff;
+  --rme-svg-border: #000000;
+  --rme-svg-fg: #000000;
+  --rme-svg-fg-secondary: #555555;
+  --rme-svg-select: #111111;
+  --rme-svg-select-halo: rgba(255,255,255,.9);
+  --rme-svg-hover-bg: #e8e9ed;
+  --rme-svg-btn-hover-fg: #ffffff;
+  --rme-svg-btn-hover-bg: #484848;
+  --rme-svg-ring: #111111;
+  --rme-svg-boundary: rgba(0,0,0,.8);
+  --rme-svg-chip-bg: #e8e8e8;
+  --rme-svg-popup-bg: #ffffff;
+  --rme-svg-popup-shadow: 0 0 0 2px #000000;
+  --rme-svg-scroll-thumb: #94a3b0;
+  --rme-svg-scroll-thumb-hover: #6b7a87;
+  --rme-svg-primary: #000000;
+
+  /* pinned hintbox rows */
+  --rme-svg-row-hover: #dcdee0;
+  --rme-svg-row-selected: #f5e97d;
+  --rme-svg-row-highlight-bg: var(--rme-svg-btn-hover-bg);
+  --rme-svg-row-highlight-fg: var(--rme-svg-btn-hover-fg);
+}
+
+/* =========================================================================
+   Hintbox
+   =========================================================================
+   .rme-svg-hintbox is added by class.csvggraph-rme.js next to the stock
+   .svg-graph-hintbox class, so none of this touches the stock Graph widget.
+   Row states: hover < proximity highlight < selected (broadcast).
+   ========================================================================= */
+
+.svg-graph-hintbox.rme-svg-hintbox li.svg-graph-hintbox-row-highlight,
+.svg-graph-hintbox.rme-svg-hintbox li.svg-graph-hintbox-row-highlight:hover {
+  background-color: var(--rme-svg-row-highlight-bg);
+  color: var(--rme-svg-row-highlight-fg);
+}
+
+.svg-graph-hintbox.rme-svg-hintbox .has-broadcast-data {
+  cursor: pointer;
+}
+
+.svg-graph-hintbox.rme-svg-hintbox .has-broadcast-data:not(.svg-graph-hintbox-row-highlight):hover {
+  background-color: var(--rme-svg-row-hover);
+}
+
+.svg-graph-hintbox.rme-svg-hintbox .has-broadcast-data.selected,
+.svg-graph-hintbox.rme-svg-hintbox .has-broadcast-data.selected:hover {
+  background-color: var(--rme-svg-row-selected);
+  color: var(--rme-svg-fg);
+}
+
+/* Pinned-hintbox drag handle (built into 8.0; this covers 7.4). */
+.overlay-dialogue.hintbox.hintbox-static:has(.rme-svg-hintbox) {
+  padding-top: 0;
+}
+
+.overlay-dialogue.hintbox.hintbox-static:has(.rme-svg-hintbox) .hintbox-draggable-handle {
+  height: 20px;
+  width: 100%;
+  cursor: grab;
+}
+
+/* Row hover/focus emphasizes its series by dimming the others. */
+div.dashboard-widget-svggraph-rme .svg-graph.highlighted :is(.svg-graph-points, .svg-graph-line, .svg-graph-bar) {
+  opacity: .15;
+}
+
+div.dashboard-widget-svggraph-rme .svg-graph.highlighted :is(.svg-graph-points, .svg-graph-line, .svg-graph-bar).highlighted {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Widget runtime styles
+
+   The legend carries BOTH the stock classes (for core's theme layout) and
+   -rme classes. Style the -rme classes, or scope under the widget class, so
+   nothing here reaches a stock Graph on the same page. Menus, tooltips and
+   dialogs are module-only classes appended to document.body.
+
+   Interaction states follow the shared spec: hovers =
+   hover-bg + color step, focus = hover pair + ring (inset
+   variant inside the legend scroll container), select = active/driving
+   state accent (sort accent + active trigger -> select; menu/tooltip
+   surfaces -> popup-bg/popup-shadow/border; focus outlines -> ring).
+   ========================================================================== */
 
 .svg-graph-legend-rme {
   overflow-y: auto;
@@ -193,116 +603,30 @@ div.dashboard-widget-svggraph-rme {
   padding-right: 12px;
 }
 
-/* ============================================================
-   Theme variables
-   ============================================================ */
-
-[theme="blue-theme"] {
-  --graph-border: #dfe4e7;
-  --graph-background: #ffffff;
-  --unavail-color: #acbbc2;
-  --overrides-border: #ebeef0;
-  --overrides-options-bg: #768d99;
-  --overrides-options-text: #fff;
-  --no-items-text: #768d99;
-  --icon-hover-color: #dfe4e7;
-  --graph-trigger-color: #646464;
-  --hover-bg: #cacaca;
-  --menu-bg: #fff;
-  --menu-border: #ccd5d9;
-  --menu-color: #000;
-  --legend-item-hover-bg: #c8c8c8;
-  --legend-item-hover-color: #000;
-  --legend-tooltip-bg: rgba(194, 194, 194, 0.95);
-  --legend-tooltip-color: #000;
-}
-
-[theme="hc-light"] {
-  --graph-border: #9f9f9f;
-  --graph-background: #f3f3f3;
-  --unavail-color: #9f9f9f;
-  --overrides-border: #888888;
-  --overrides-options-bg: #333333;
-  --overrides-options-text: #fff;
-  --no-items-text: #333333;
-  --icon-hover-color: #dfe4e7;
-  --graph-trigger-color: #646464;
-  --hover-bg: #cacaca;
-  --menu-bg: #fff;
-  --menu-border: #ccd5d9;
-  --menu-color: #000;
-  --legend-item-hover-bg: #c8c8c8;
-  --legend-item-hover-color: #000;
-  --legend-tooltip-bg: rgba(194, 194, 194, 0.95);
-  --legend-tooltip-color: #000;
-}
-
-[theme="dark-theme"] {
-  --graph-border: #303030;
-  --graph-background: #2b2b2b;
-  --unavail-color: #525252;
-  --overrides-border: #383838;
-  --overrides-options-bg: #4f4f4f;
-  --overrides-options-text: #fff;
-  --no-items-text: #737373;
-  --icon-hover-color: #dfe4e7;
-  --graph-trigger-color: #c1c1c1;
-  --hover-bg: #5c5c5c;
-  --menu-bg: #1e1e1e;
-  --menu-border: #383838;
-  --menu-color: #fff;
-  --legend-item-hover-bg: #525252;
-  --legend-item-hover-color: #fff;
-  --legend-tooltip-bg: rgba(60, 60, 60, 0.95);
-  --legend-tooltip-color: #fff;
-}
-
-[theme="hc-dark"] {
-  --graph-border: #444444;
-  --graph-background: #070707;
-  --unavail-color: #7d7d7d;
-  --overrides-border: #333333;
-  --overrides-options-bg: #dddddd;
-  --overrides-options-text: #000000;
-  --no-items-text: #cacaca;
-  --icon-hover-color: #000000;
-  --graph-trigger-color: #c1c1c1;
-  --hover-bg: #5c5c5c;
-  --menu-bg: #1e1e1e;
-  --menu-border: #383838;
-  --menu-color: #fff;
-  --legend-item-hover-bg: #525252;
-  --legend-item-hover-color: #fff;
-  --legend-tooltip-bg: rgba(60, 60, 60, 0.95);
-  --legend-tooltip-color: #fff;
-}
-
-/* ============================================================
-   Widget runtime styles
-   ============================================================ */
-
-
-/* ---- Legend items ---- */
 .svg-graph-legend-item-rme {
+  /* STATE rules below are scoped under the contents div (0,3,0): the patched
+     CORE svggraph ships unscoped stock-class state rules (.svg-graph-legend-
+     item:hover etc., 0,2,0) that load on every dashboard page and would
+     otherwise win by source order and paint our rows with its legacy vars
+     (transparent under hc-dark). */
   display: flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
 }
 
-.svg-graph-legend-item-rme:hover {
+div.dashboard-widget-svggraph-rme .svg-graph-legend-item-rme:is(:hover, :focus-visible) {
   font-weight: bold;
-  background-color: var(--legend-item-hover-bg);
-  color: var(--legend-item-hover-color);
+  background-color: var(--rme-svg-hover-bg);
+  color: var(--rme-svg-fg);
 }
 
-.svg-graph-legend-item-rme:focus {
+div.dashboard-widget-svggraph-rme .svg-graph-legend-item-rme:focus {
   outline: none;
 }
 
-.svg-graph-legend-item-rme:focus-visible {
-  outline: 2px solid #1f99e0;
-  outline-offset: -2px;
+div.dashboard-widget-svggraph-rme .svg-graph-legend-item-rme:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--rme-svg-ring);
 }
 
 .svg-graph-legend-item-rme span {
@@ -314,12 +638,12 @@ div.dashboard-widget-svggraph-rme {
   flex: 1;
 }
 
-/* ---- Aggregation trigger button ---- */
-.graph-display-trigger {
+/* ---- Header trigger buttons (aggregation / outlier clip) ---- */
+.rme-graph-display-trigger {
   background: transparent;
   border: none;
   cursor: pointer;
-  color: var(--graph-trigger-color);
+  color: var(--rme-svg-fg-secondary);
   padding: 4px 6px;
   margin: 2px;
   font-size: 14px;
@@ -328,98 +652,143 @@ div.dashboard-widget-svggraph-rme {
   justify-content: center;
 }
 
-.graph-display-trigger:hover,
-.graph-display-trigger:focus {
-  color: var(--graph-trigger-color);
-  background: var(--hover-bg);
+.rme-graph-display-trigger:hover,
+.rme-graph-display-trigger:focus {
+  color: var(--rme-svg-fg);
+  background: var(--rme-svg-hover-bg);
   border-radius: 2px;
   outline: none;
 }
 
-.graph-display-trigger.active {
-  color: #1f99e0;
+.rme-graph-display-trigger:focus-visible {
+  box-shadow: 0 0 0 2px var(--rme-svg-ring);
 }
 
-/* ---- Aggregation dropdown menu ---- */
-.graph-display-menu {
+.rme-graph-display-trigger.active {
+  color: var(--rme-svg-select);
+}
+
+/* ---- Dropdown menus (aggregation / display / clip) ---- */
+.rme-graph-display-menu {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--menu-bg);
-  border: 1px solid var(--menu-border);
+  background: var(--rme-svg-popup-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  box-shadow: var(--rme-svg-popup-shadow);
   min-width: 140px;
   position: fixed;
   z-index: 100000;
 }
 
-.graph-display-menu li {
-  padding: 4px 8px;
+.rme-graph-display-menu li {
+  /* Left padding reserves a glyph column so the selected-row check mark
+     does not shift labels. */
+  padding: 4px 8px 4px 26px;
+  position: relative;
   cursor: pointer;
   outline: none;
 }
 
-.graph-display-menu li:hover,
-.graph-display-menu li:focus {
-  background: #01579B;
-  color: #fff;
+/* Selected row carries a persistent non-color mark (accent + bold alone is
+   invisible in HC themes, where select == fg). A plain Unicode check, because
+   the zabbix-icons codepoint for zi-check differs between 7.4 and 8.0. */
+.rme-graph-display-menu li.selected::before {
+  content: "\2713";
+  font-size: 12px;
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
-.graph-display-menu li.selected {
-  background-color: rgba(1, 87, 155, 0.3);
+.rme-graph-display-menu li:hover,
+.rme-graph-display-menu li:focus {
+  background: var(--rme-svg-hover-bg);
+  color: var(--rme-svg-select);
+}
+
+/* Popup-row keyboard focus = hover pair + visible ring . */
+.rme-graph-display-menu li:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--rme-svg-ring);
+}
+
+.rme-graph-display-menu li.selected {
+  color: var(--rme-svg-select);
   font-weight: bold;
 }
 
 /* ---- Tooltips ---- */
-.legend-item-tooltip,
-.graph-trigger-tooltip {
+.rme-legend-item-tooltip,
+.rme-graph-trigger-tooltip {
   position: absolute;
   pointer-events: none;
   white-space: nowrap;
   opacity: 0;
 }
 
-.legend-item-tooltip {
+.rme-legend-item-tooltip {
   padding: 6px 10px;
   border-radius: 4px;
   font-size: 13px;
   z-index: 1000;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--rme-svg-popup-shadow);
   transition: opacity 0.2s ease;
-  background-color: var(--legend-tooltip-bg);
-  color: var(--legend-tooltip-color);
+  background-color: var(--rme-svg-popup-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
 }
 
-.graph-trigger-tooltip {
+.rme-graph-trigger-tooltip {
   padding: 4px 8px;
   border-radius: 3px;
   font-size: 12px;
   z-index: 10000;
   transition: opacity 0.1s;
-  background: var(--menu-bg);
-  color: var(--menu-color);
-  border: 1px solid var(--menu-border);
+  background: var(--rme-svg-popup-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  box-shadow: var(--rme-svg-popup-shadow);
 }
 
 /* ---- Legend sort headers ---- */
-.svg-graph-legend-statistic-rme .svg-graph-legend-header-rme {
+div.dashboard-widget-svggraph-rme .svg-graph-legend-statistic-rme .svg-graph-legend-header-rme {
   position: relative;
-  color: #007bff;
+  color: var(--rme-svg-select);
   cursor: pointer;
   user-select: none;
   padding-right: 15px;
+  /* Header affordance must not be color-only: in HC themes select == fg,
+     so the accent carries no distinction there. Core's sortable-header idiom is weight + bottom rule + hover
+     fill (.list-table thead th, hc-dark.css:2437 - 2px bottom border; th bold
+     via UA default, explicit here because these cells are divs). The rule is
+     drawn as an INSET BOX-SHADOW, not border-bottom: a border adds 2px of
+     layout height, overflowing the rows-based legend height and summoning
+     scroll arrows even when the items fit (the rows-based legend height
+     must not change). */
+  font-weight: bold;
+  box-shadow: inset 0 -2px 0 var(--rme-svg-border);
 }
 
-.svg-graph-legend-header-rme:focus {
+/* Core thead hover = background fill (.list-table thead th a:hover,
+   blue-theme.css:2533); slot value follows the family hover rule. */
+div.dashboard-widget-svggraph-rme .svg-graph-legend-header-rme:hover {
+  background-color: var(--rme-svg-hover-bg);
+}
+
+div.dashboard-widget-svggraph-rme .svg-graph-legend-header-rme:focus {
   outline: none;
 }
 
-.svg-graph-legend-header-rme:focus-visible {
-  outline: 2px solid #1f99e0;
-  outline-offset: -2px;
+div.dashboard-widget-svggraph-rme .svg-graph-legend-header-rme:focus-visible {
+  outline: none;
+  background-color: var(--rme-svg-hover-bg); /* rule 2: focus = hover pair + ring */
+  box-shadow: inset 0 0 0 2px var(--rme-svg-ring), inset 0 -2px 0 var(--rme-svg-border);
 }
 
 /* ---- Sort direction arrow ---- */
-.svg-graph-legend-sort-arrow {
+.rme-svg-graph-legend-sort-arrow {
   position: absolute;
   right: 2px;
   top: 50%;
@@ -431,9 +800,979 @@ div.dashboard-widget-svggraph-rme {
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: #999;
+  color: var(--rme-svg-fg-secondary);
 }
 
-.svg-graph-legend-sort-arrow.active {
-  color: #007bff;
+.rme-svg-graph-legend-sort-arrow.active {
+  color: var(--rme-svg-select);
+}
+
+/* ============================================================
+   Right-side legend layout
+   ============================================================
+   Applied to the widget body when legend_position == Right. The server has already
+   drawn the SVG at (container_width - legend_width) x full_height, so this only
+   needs to place the two children side by side and let the legend fill/scroll the
+   full height instead of being capped at --lines * 18px. */
+
+/* The theme sets .dashboard-grid-widget-body { display: contents } and its
+   parent .dashboard-grid-widget-contents { overflow: auto }. Give the body a
+   real, height-bounded flex box so the legend's own overflow-y is the scroll
+   boundary and the SVG stays put. Selector includes the theme class so it
+   reliably out-specifies display: contents regardless of stylesheet order. */
+div.dashboard-widget-svggraph-rme .dashboard-grid-widget-body.legend-position-right {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+div.dashboard-widget-svggraph-rme .legend-position-right > svg {
+  flex: 0 0 auto;
+}
+
+div.dashboard-widget-svggraph-rme .legend-position-right .svg-graph-legend.svg-graph-legend-right {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  top: 0;
+  margin: 0 0 0 8px;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* With few rows in a tall panel the default align-content spreads rows to
+     fill the height and the cells drift out of alignment. Pack to the top and
+     keep each row at its natural 18px, same as the bottom layout. */
+  align-content: start;
+  grid-auto-rows: min-content;
+}
+
+/* Non-statistic legend on the right is a single column (columns setting is ignored). */
+div.dashboard-widget-svggraph-rme .legend-position-right .svg-graph-legend.svg-graph-legend-right:not(.svg-graph-legend-statistic) {
+  grid-template-columns: 1fr;
+}
+
+/* Statistic legend on the right: leave the theme's grid
+   (auto | max-content x 3) alone - it is the same layout as the bottom legend
+   and is known to place headers on row 1 and one metric per row after that.
+   Names ellipsize on one line exactly like the bottom layout; use the
+   Legend > Width (%) slider to give the name column more room. */
+div.dashboard-widget-svggraph-rme .legend-position-right .svg-graph-legend.svg-graph-legend-right.svg-graph-legend-statistic {
+  /* Same 4-column structure as the theme, but floor the name column so the
+     row identity (color swatch + a few characters) never disappears when the
+     Width slider is pulled low. When the max-content stat columns plus
+     the 5em name floor exceed the box width, let the legend scroll
+     horizontally instead of clipping the rightmost columns. */
+  grid-template-columns: minmax(5em, auto) repeat(var(--rme-stat-cols, 3), max-content);
+  column-gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* ============================================================
+   Config form: pattern-dataset selector head
+   ============================================================
+   The .list-accordion-item grid gives the head two 1fr columns (5,6) for
+   the hosts / items pattern selects. Wrap groups + hosts + items in one
+   container that spans both columns and lay them out locally so the
+   optional Host groups multiselect sits full-width above hosts/items
+   without touching compiled theme CSS. */
+form.dashboard-widget-svggraph-rme .dataset-head .dataset-pattern-selectors {
+  grid-column: 5 / span 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head .dataset-pattern-selectors > div {
+  min-width: 0;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head .dataset-pattern-selectors > .dataset-pattern-groups {
+  grid-column: 1 / -1;
+}
+
+/* Keep the collapsed row single-line: hide the (optional) groups selector
+   when the accordion item is closed so the head height matches datasets
+   that have no group filter. Hosts/items still identify the row. */
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-pattern-selectors > .dataset-pattern-groups {
+  display: none;
+}
+
+/* DATASET_TYPE_FORMULA head. Spans the same two head-grid columns as the
+   pattern selectors so it lines up with the other dataset types.
+   Row 1: host-groups | host-pattern (scope for /*/key queries).
+   Row 2: expression textarea, full width across both columns.
+   Units and Bucket interval live in the body's right column, replacing the
+   Aggregation rows that don't apply to a formula. */
+form.dashboard-widget-svggraph-rme .dataset-head .dataset-formula-inputs {
+  grid-column: 5 / span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 8px;
+  min-width: 0;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head .dataset-formula-inputs > .dataset-formula-scope {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head .dataset-formula-inputs > .dataset-formula-scope > div {
+  min-width: 0;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head .dataset-formula-inputs .dataset-formula-expr {
+  min-width: 0;
+}
+
+form.dashboard-widget-svggraph-rme .dataset-head .dataset-formula-inputs textarea {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+/* Match the pattern head: hide the scope row when collapsed so the closed row
+   stays compact and the expression still identifies it. */
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-formula-inputs > .dataset-formula-scope {
+  display: none;
+}
+
+form.dashboard-widget-svggraph-rme .list-accordion-item.list-accordion-item-closed .dataset-formula-inputs textarea {
+  height: 24px;
+  resize: none;
+}
+
+/* Thresholds section in the edit form: visually isolated from the options
+   above it (rounded border + faint tint). Theme-neutral rgba grey so it works
+   unchanged in all bundled themes. Deliberate deviation from core: core's
+   collapsible fieldsets ship without chrome. */
+form.dashboard-widget-svggraph-rme fieldset#rme-thresholds-config {
+  border: 1px solid rgba(127, 127, 127, .3);
+  border-radius: 4px;
+  background: rgba(127, 127, 127, .07);
+  padding: 8px 12px 10px;
+  margin-top: 10px;
+}
+
+form.dashboard-widget-svggraph-rme fieldset#rme-thresholds-config > legend {
+  padding: 0 4px;
+}
+
+/* Retained-but-ignored threshold controls (scheme/custom coupling). CSS-only
+   dimming - never the disabled attribute, which would exclude the values from
+   form serialization and break the retained-but-ignored round-trip. */
+form.dashboard-widget-svggraph-rme .rme-th-muted {
+  opacity: .5;
+  pointer-events: none;
+}
+
+/* ---- Graph display panel (Apply/Cancel dialog variant of the menu) ---- */
+.rme-graph-display-panel {
+  max-height: 80vh;
+  overflow-y: auto;
+  min-width: 190px;
+}
+
+.rme-graph-display-panel .rme-panel-group + .rme-panel-group {
+  border-top: 1px solid var(--rme-svg-border);
+}
+
+.rme-graph-display-panel .rme-panel-group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--rme-svg-fg-secondary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rme-graph-display-panel .rme-panel-group-header:hover,
+.rme-graph-display-panel .rme-panel-group-header:focus-visible {
+  background: var(--rme-svg-hover-bg);
+  outline: none;
+}
+
+.rme-graph-display-panel .rme-panel-group-header:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--rme-svg-ring);
+}
+
+.rme-graph-display-panel .rme-panel-group-title {
+  flex: 1;
+}
+
+/* Staged selection, visible without expanding; no text-transform so custom
+   values ("90s") read verbatim. */
+.rme-graph-display-panel .rme-panel-group-summary {
+  text-transform: none;
+  color: var(--rme-svg-select);
+  font-weight: bold;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rme-graph-display-panel ul {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+}
+
+/* Disabled group: perceivable but visibly inert (rows stay focusable so the
+   reason - the title/aria tip - is discoverable from the keyboard). */
+.rme-graph-display-panel .rme-panel-group.rme-disabled li,
+.rme-graph-display-panel .rme-panel-control.rme-disabled li {
+  opacity: .5;
+  cursor: default;
+}
+
+/* Sub-label above each radiogroup in a multi-control section (Draw options,
+   Axes). */
+.rme-graph-display-panel .rme-panel-sub-label {
+  color: var(--rme-svg-fg-secondary);
+  font-size: 11px;
+  text-transform: uppercase;
+  margin: 6px 0 2px;
+}
+
+/* Horizontal segmented radiogroup (layout 'row'): echoes the core widget-form
+   radio-list-control. Selected = filled segment (select bg, panel-bg text) -
+   a luminance inversion, so it stays perceivable in HC themes without the
+   check glyph the vertical rows use. */
+.rme-graph-display-panel .rme-panel-control-row {
+  display: flex;
+  /* Top-aligned, not centered: on a two-line control (draw type) the label
+     must sit on LINE 1 next to [Default], not halfway between the lines. */
+  align-items: flex-start;
+  gap: 10px;
+  margin: 2px 0;
+}
+
+/* Flex line break between segments (draw type: Default alone on line 1, the
+   concrete types on line 2, left-aligned under Default). */
+.rme-graph-display-panel ul.rme-panel-row-list .rme-panel-row-break {
+  flex-basis: 100%;
+  height: 0;
+  min-height: 0;
+  margin: 0 0 2px;
+  padding: 0;
+  border: 0;
+}
+
+/* Collapsed-section error marker on the header (crit red; the glyph is
+   core zi-alert). */
+.rme-graph-display-panel .rme-panel-error-badge {
+  color: #e45959;
+  margin-left: 4px;
+}
+
+.rme-graph-display-panel ul.rme-panel-row-list li.rme-panel-break-after {
+  border-radius: 2px;
+}
+
+.rme-graph-display-panel .rme-panel-control-row .rme-panel-sub-label {
+  /* min-width keeps the Axes Scale/Min/Max columns aligned; nowrap + auto
+     basis lets a longer label ("Draw type") stay on one line; line-height
+     matches the 26px segment row so the label centers against LINE 1. */
+  flex: 0 0 auto;
+  min-width: 58px;
+  white-space: nowrap;
+  margin: 0;
+  line-height: 26px;
+}
+
+.rme-graph-display-panel ul.rme-panel-row-list {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  /* Spaced pills, not joined segments; inset from the panel edge like the
+     vertical rows' glyph column. */
+  gap: 4px 6px;
+  padding-left: 20px;
+  /* Zero intrinsic width: a wrapping flex container's max-content width
+     ignores the forced line breaks, so a many-segment group (Interval) would
+     otherwise bid for ALL its segments on one line and balloon the panel's
+     locked width. Take the row's available width and wrap inside it. */
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+}
+
+.rme-graph-display-panel ul.rme-panel-row-list li {
+  padding: 0 9px;
+  border: 1px solid var(--rme-svg-border);
+  border-radius: 2px;
+  /* Pre-sized to the height the row takes once a "Value..." input is shown, so
+     revealing the input never shifts the row; flex centering keeps the text
+     centered at that height. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  box-sizing: border-box;
+}
+
+.rme-graph-display-panel ul.rme-panel-row-list .rme-panel-other-input {
+  height: 20px;
+  box-sizing: border-box;
+}
+
+/* Reserve every custom input's space while hidden (visibility instead of the
+   [hidden] display:none) so choosing "Other..."/"Value..." changes NO geometry.
+   The hidden attribute stays as the state marker. The Fill slider is the
+   deliberate exception: it stays fully hidden until its row is picked. */
+.rme-graph-display-panel .rme-panel-other-input[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+.rme-graph-display-panel .rme-panel-slider[hidden] {
+  display: none;
+}
+
+.rme-graph-display-panel ul.rme-panel-row-list li.selected::before {
+  content: none;
+}
+
+/* Fill + color only, no bold: core radio-list-control does the same
+   (blue-theme.css:3559), and bold width-shifts the segments on selection.
+   font-weight must be explicit - the vertical-row rule
+   (.rme-graph-display-menu li.selected) bolds these lis otherwise. */
+.rme-graph-display-panel ul.rme-panel-row-list li.selected {
+  background: var(--rme-svg-select);
+  color: var(--rme-svg-bg);
+  font-weight: normal;
+}
+/* Side heading inside a multi-control section (Axes: Left/Right axis). */
+.rme-graph-display-panel .rme-panel-divider {
+  font-weight: bold;
+  font-size: 11px;
+  margin: 8px 0 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rme-svg-border);
+}
+
+/* Embedded range slider (Fill): native control, themed via accent-color. */
+.rme-graph-display-panel .rme-panel-slider {
+  width: 110px;
+  margin-left: 6px;
+  vertical-align: middle;
+  accent-color: var(--rme-svg-select);
+}
+
+.rme-graph-display-panel .rme-panel-slider-readout {
+  margin-left: 6px;
+  color: var(--rme-svg-select);
+  font-weight: bold;
+}
+
+.rme-graph-display-panel .rme-panel-slider[hidden] + .rme-panel-slider-readout {
+  display: none;
+}
+
+.rme-graph-display-panel .rme-panel-other-input {
+  margin-left: 6px;
+  width: 76px;
+  font: inherit;
+  padding: 1px 4px;
+  background: var(--rme-svg-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+}
+
+.rme-graph-display-panel .rme-panel-other-input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--rme-svg-ring);
+}
+
+/* Family palette crit red (E45959). */
+.rme-graph-display-panel .rme-panel-other-input.rme-invalid {
+  border-color: #e45959;
+  box-shadow: 0 0 0 1px #e45959;
+}
+
+.rme-panel-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 8px;
+  border-top: 1px solid var(--rme-svg-border);
+  position: sticky;
+  bottom: 0;
+  background: var(--rme-svg-popup-bg);
+}
+
+.rme-panel-foot button {
+  font: inherit;
+  cursor: pointer;
+  padding: 2px 10px;
+  /* Label-bearing buttons rest fg on chip-bg so they read as buttons
+     without hover (on bg they melt into the panel surface). */
+  background: var(--rme-svg-chip-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+}
+
+.rme-panel-foot button:hover:not(:disabled) {
+  background: var(--rme-svg-btn-hover-bg);
+  color: var(--rme-svg-btn-hover-fg);
+}
+
+.rme-panel-foot button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rme-svg-ring);
+}
+
+/* Reset sits left, away from the Apply/Cancel commit pair. */
+.rme-panel-foot .rme-panel-reset {
+  order: -1;
+  margin-right: auto;
+}
+
+.rme-panel-foot .rme-panel-apply:not(:disabled) {
+  border-color: var(--rme-svg-select);
+  color: var(--rme-svg-select);
+  font-weight: bold;
+}
+
+.rme-panel-foot button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+/* Name column sort header: PHP renders it FIRST, so core's
+   .svg-graph-legend-header:first-of-type { grid-column-start: 2 }
+   (blue-theme.css:3982) would shove it over the min column - pin it back onto
+   the name column and align it with the name cells. */
+div.dashboard-widget-svggraph-rme .svg-graph-legend-statistic-rme .svg-graph-legend-header-name {
+  grid-column-start: 1;
+  text-align: left;
+}
+
+/* ---- Legend statistics column picker (widget edit form) ---- */
+#legend-stat-cols .legend-stat-cols-list {
+  margin: 0 0 5px;
+  padding: 0;
+  list-style: none;
+  max-width: 260px;
+}
+
+#legend-stat-cols .legend-stat-col-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 0;
+}
+
+#legend-stat-cols .legend-stat-col-row .legend-stat-col-label {
+  flex: 1;
+}
+
+#legend-stat-cols.disabled .legend-stat-cols-list {
+  opacity: .5;
+  pointer-events: none;
+}
+
+/* Dynamic statistic column count (server sets --rme-stat-cols; core hardcodes
+   repeat(3, ...) for the stock min/avg/max set - blue-theme.css:4006). */
+div.dashboard-widget-svggraph-rme .svg-graph-legend-statistic-rme {
+  grid-template-columns: auto repeat(var(--rme-stat-cols, 3), max-content);
+}
+
+/* ---- Shared time cursor (crosshair synced from a sibling RME graph) ---- */
+.rme-graph-crosshair {
+  /* Solid secondary-fg instead of the translucent boundary color: the shared
+     cursor must read at a glance across graphs. */
+  stroke: var(--rme-svg-fg-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 3;
+  pointer-events: none;
+}
+
+/* ---- "View data" dialog (core modal + list-table carry the theming) ---- */
+.rme-graph-datadlg {
+  min-width: 560px;
+}
+
+.rme-graph-datadlg-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.rme-graph-datadlg-table {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.rme-graph-datadlg-note {
+  margin-top: 6px;
+  font-style: italic;
+}
+
+.rme-graph-datadlg-table table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.rme-graph-datadlg-table td,
+.rme-graph-datadlg-table th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sticky sortable header: popup-bg fill so rows scroll under it cleanly. */
+.rme-graph-datadlg-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--rme-svg-popup-bg);
+}
+
+.rme-graph-datadlg-table thead th .arrow-up,
+.rme-graph-datadlg-table thead th .arrow-down {
+  margin-left: 4px;
+}
+
+.rme-graph-datadlg-json {
+  max-height: 60vh;
+  overflow: auto;
+  margin: 0;
+  font-family: monospace;
+  white-space: pre;
+}
+
+/* ---- Compare: ghost (previous-period) series ---- */
+/* Dash = the non-color distinction (WCAG); opacity dims without losing hue. */
+g.rme-graph-ghost path {
+  stroke-dasharray: 5 4;
+  opacity: .65;
+}
+
+g.rme-graph-ghost circle,
+g.rme-graph-ghost rect {
+  opacity: .5;
+}
+
+/* ---- Panel section refinements: headrow, chevron affordance, help bubble ---- */
+.rme-graph-display-panel .rme-panel-group-headrow {
+  display: flex;
+  align-items: center;
+}
+
+.rme-graph-display-panel .rme-panel-group-headrow .rme-panel-group-header {
+  flex: 1;
+}
+
+/* Core chevron glyph in the accent color so the expand affordance is
+   unmistakable in every theme. */
+.rme-graph-display-panel .rme-panel-chevron {
+  flex: 0 0 auto;
+  color: var(--rme-svg-select);
+  font-size: 12px;
+}
+
+.rme-graph-display-panel .rme-panel-help {
+  flex: 0 0 auto;
+  margin-right: 8px;
+  /* Full fg, not secondary: the ? must read at AA on every theme's popup
+     background. */
+  color: var(--rme-svg-fg);
+  cursor: help;
+}
+
+.rme-graph-display-panel .rme-panel-help:hover,
+.rme-graph-display-panel .rme-panel-help:focus-visible {
+  color: var(--rme-svg-select);
+}
+
+/* The ring marks keyboard focus only; hover gets the color step above. */
+.rme-graph-display-panel .rme-panel-help:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rme-svg-ring);
+}
+
+/* Wrapped help tooltip: long descriptions break instead of running across
+   the screen. */
+.rme-panel-help-tooltip {
+  max-width: 280px;
+  white-space: normal;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  z-index: 100001;
+  background: var(--rme-svg-popup-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  box-shadow: var(--rme-svg-popup-shadow);
+}
+
+/* ---- Breach rail (x-axis segments where the governing series breaches the
+   worst absolute threshold; family crit red) ---- */
+.rme-breach-rail rect {
+  fill: #e45959;
+}
+
+/* ---- Runtime reference line (dashed marker + value label) ---- */
+.rme-ref-line line {
+  stroke: var(--rme-svg-boundary);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+}
+
+.rme-ref-line text {
+  fill: var(--rme-svg-fg-secondary);
+  font-size: 11px;
+}
+
+/* ---- Analytics overlays (trend line, anomaly band) ---- */
+/* Dotted trend / dashed band edge = non-color distinctions from the series. */
+/* Overlays are decorative geometry: never a hover/hit target. Each overlay
+   kind has a fixed dash pattern (same values as the hintbox swatches) so
+   overlays of one series share its color but stay tellable apart; reduced
+   stroke opacity keeps the solid data line dominant. */
+.rme-overlays {
+  pointer-events: none;
+}
+
+.rme-overlays .rme-overlay-trend {
+  stroke-width: 1.5;
+  stroke-dasharray: 9 5;
+  stroke-opacity: .85;
+  fill: none;
+}
+
+.rme-overlays .rme-overlay-band {
+  fill-opacity: .12;
+  stroke: none;
+}
+
+/* Bound strokes are separate paths so a bound that leaves the view simply
+   stops - no stroke runs along the canvas edge. */
+.rme-overlays .rme-overlay-band-edge {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 7 3 2 3;
+  stroke-opacity: .6;
+}
+
+/* Range inspect: shift-drag brush + floating stats card. */
+.rme-range-brush {
+  fill: var(--rme-svg-select);
+  fill-opacity: .12;
+  stroke: var(--rme-svg-select);
+  stroke-opacity: .55;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.rme-range-inspect,
+.rme-legend-menu {
+  position: fixed;
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--rme-svg-popup-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  border-radius: 2px;
+  box-shadow: var(--rme-svg-popup-shadow);
+  font-size: 12px;
+}
+
+.rme-range-inspect {
+  /* Below core hintboxes (z-index 1000) so a name hint opened from inside
+     the card paints above it. */
+  z-index: 999;
+  max-width: 680px;
+  padding: 8px 10px;
+}
+
+.rme-range-inspect:focus {
+  outline: none;
+}
+
+.rme-range-inspect:focus-visible {
+  box-shadow: var(--rme-svg-popup-shadow), 0 0 0 2px var(--rme-svg-ring);
+}
+
+.rme-range-inspect-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  color: var(--rme-svg-fg-secondary);
+}
+
+.rme-range-inspect-close {
+  margin-left: auto;
+  padding: 0 6px;
+  background: var(--rme-svg-chip-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  border-radius: 2px;
+  font-size: 14px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.rme-range-inspect-close:hover {
+  background: var(--rme-svg-btn-hover-bg);
+  color: var(--rme-svg-btn-hover-fg);
+}
+
+.rme-range-inspect-close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rme-svg-ring);
+}
+
+.rme-range-inspect table {
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.rme-range-inspect th {
+  padding: 2px 8px;
+  text-align: right;
+  color: var(--rme-svg-fg-secondary);
+  font-weight: normal;
+}
+
+.rme-range-inspect td {
+  padding: 2px 8px;
+  text-align: right;
+}
+
+.rme-range-inspect td:first-child {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+/* Rows are keyboard stops: ring for sighted keyboard users (names stay
+   ellipsized - Enter/Space on the row opens the core hint for a clipped
+   name; screen readers announce the full row text on focus regardless). */
+.rme-range-inspect tbody tr:focus {
+  outline: none;
+}
+
+.rme-range-inspect tbody tr:focus-visible {
+  outline: 2px solid var(--rme-svg-ring);
+  outline-offset: -2px;
+}
+
+.rme-range-inspect-chip {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+/* Forecast overlay: dashed prediction line + widening ±2σ cone. */
+.rme-overlays .rme-overlay-forecast {
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  stroke-opacity: .85;
+  fill: none;
+}
+
+.rme-overlays .rme-overlay-forecast-cone {
+  fill-opacity: .1;
+  stroke: none;
+}
+
+/* Trend readout chip (slope/day + R² annotation on the fitted line). */
+.rme-overlays .rme-overlay-chip rect {
+  fill-opacity: .92;
+}
+
+.rme-overlays .rme-overlay-chip text {
+  font-size: 10px;
+}
+
+/* Percentile band overlay (p10-p90 of the window, flat bounds). */
+.rme-overlays .rme-overlay-pband {
+  fill-opacity: .08;
+  stroke: none;
+}
+
+.rme-overlays .rme-overlay-pband-edge {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  stroke-opacity: .6;
+}
+
+/* Hintbox overlay readout: one row per drawn overlay; the swatch repeats
+   the overlay's dash pattern in the series color. */
+.rme-hintbox-overlays {
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(128, 128, 128, .35);
+}
+
+.rme-hintbox-overlay-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.6;
+}
+
+.rme-hintbox-overlay-swatch {
+  flex: none;
+}
+
+/* Legend quick-action menu (right-click on a legend row). */
+.rme-legend-menu {
+  z-index: 1001;
+  min-width: 220px;
+  max-width: 420px;
+  padding: 6px;
+}
+
+.rme-legend-menu-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+  padding: 2px 4px;
+  color: var(--rme-svg-fg-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rme-legend-menu > button {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  background: var(--rme-svg-chip-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  border-radius: 2px;
+  margin-top: 2px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rme-legend-menu > button:hover,
+.rme-legend-menu-row button:hover {
+  background: var(--rme-svg-btn-hover-bg);
+  color: var(--rme-svg-btn-hover-fg);
+}
+
+.rme-legend-menu button:focus-visible,
+.rme-legend-menu input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rme-svg-ring);
+}
+
+.rme-legend-menu-items {
+  margin-top: 6px;
+  border-top: 1px solid var(--rme-svg-border);
+  padding-top: 6px;
+}
+
+.rme-legend-menu-items input {
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 3px 6px;
+  background: var(--rme-svg-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  border-radius: 2px;
+}
+
+.rme-legend-menu-list {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.rme-legend-menu-host {
+  padding: 3px 4px 1px;
+  color: var(--rme-svg-fg-secondary);
+  font-weight: bold;
+}
+
+.rme-legend-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px 1px 12px;
+}
+
+.rme-legend-menu-row span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rme-legend-menu-row button {
+  padding: 1px 6px;
+  background: var(--rme-svg-chip-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.rme-legend-menu-foot {
+  padding: 3px 4px 0;
+  color: var(--rme-svg-fg-secondary);
+}
+
+/* Keyboard data cursor: visible focus on the (focusable) graph canvas. */
+div.dashboard-widget-svggraph-rme svg:focus {
+  outline: none;
+}
+
+div.dashboard-widget-svggraph-rme svg:focus-visible {
+  outline: 2px solid var(--rme-svg-ring);
+  outline-offset: -2px;
+}
+
+/* Frozen-hintbox copy action. */
+/* Pinned bar below the scrolling .hintbox-container (flex column of
+   .overlay-dialogue.hintbox): must not shrink when the row list scrolls. */
+.overlay-dialogue.hintbox .rme-hintbox-copybar {
+  flex-shrink: 0;
+}
+
+.rme-hintbox-copybar .rme-hintbox-copy {
+  display: block;
+  margin: 6px 0 0;
+  padding: 2px 8px;
+  background: var(--rme-svg-chip-bg);
+  color: var(--rme-svg-fg);
+  border: 1px solid var(--rme-svg-border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.rme-hintbox-copybar .rme-hintbox-copy:hover {
+  background: var(--rme-svg-btn-hover-bg);
+  color: var(--rme-svg-btn-hover-fg);
+}
+
+.rme-hintbox-copybar .rme-hintbox-copy:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rme-svg-ring);
 }

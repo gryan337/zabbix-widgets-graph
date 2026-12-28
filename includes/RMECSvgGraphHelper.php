@@ -337,8 +337,13 @@ class RMECSvgGraphHelper {
 		try {
 			$min = new \ReflectionProperty(\CSvgGraph::class, $side.'_y_min');
 			$max = new \ReflectionProperty(\CSvgGraph::class, $side.'_y_max');
-			$min->setAccessible(true);
-			$max->setAccessible(true);
+
+			// PHP 8.0 (still supported by Zabbix 7.0) needs this;
+			// 8.1+ ignores it, 8.5 deprecates it.
+			if (PHP_VERSION_ID < 80100) {
+				$min->setAccessible(true);
+				$max->setAccessible(true);
+			}
 
 			$min_value = $min->getValue($graph);
 			$max_value = $max->getValue($graph);

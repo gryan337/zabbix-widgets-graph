@@ -1,6 +1,6 @@
 # RME Svg Graph
 
-**RME Graph** is an enhanced Graph (SVG) widget for Zabbix 8.0 dashboards. It starts from the stock Graph widget and adds features that make data exploration easier and more flexible. It installs as its own widget type, so the stock **Graph** widget is left untouched.
+**RME Graph** is an enhanced Graph (SVG) widget for Zabbix 7.4 and 8.0 dashboards. It starts from the stock Graph widget and adds features that make data exploration easier and more flexible. It installs as its own widget type, so the stock **Graph** widget is left untouched.
 
 [See the video demonstration!](https://www.youtube.com/watch?v=RD2ubhf-Vas)
 
@@ -79,7 +79,7 @@ Use **Data set label** to control how metrics appear in the legend. It supports 
 
 Without a label, metrics are named by item, with a `host: ` prefix when the graph spans more than one host. **Host names in labels** (Displaying options) can force the prefix on or off. It isn't available on template dashboards.
 
-See [Zabbix Macro Functions Documentation](https://www.zabbix.com/documentation/8.0/en/manual/config/macros/macro_functions) for more.
+See [Zabbix Macro Functions Documentation](https://www.zabbix.com/documentation/7.4/en/manual/config/macros/macro_functions) for more.
 
 ---
 
@@ -330,7 +330,7 @@ When several metrics are selected, the host sent is that of the first one in leg
 
 ## 🔌 Compatibility
 
-Built for **Zabbix 8.0**.
+Built for **Zabbix 7.4 and 8.0**.
 
 <details>
 <summary>Using Elasticsearch history storage?</summary>

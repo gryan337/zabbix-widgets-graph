@@ -14,6 +14,7 @@ use API,
 	CQueryParser,
 	CSeverityHelper,
 	CSimpleIntervalParser,
+	DB,
 	Exception,
 	Manager;
 
@@ -337,7 +338,6 @@ class RMECSvgGraphHelper {
 		try {
 			$min = new \ReflectionProperty(\CSvgGraph::class, $side.'_y_min');
 			$max = new \ReflectionProperty(\CSvgGraph::class, $side.'_y_max');
-
 			// PHP 8.0 (still supported by Zabbix 7.0) needs this;
 			// 8.1+ ignores it, 8.5 deprecates it.
 			if (PHP_VERSION_ID < 80100) {
@@ -3825,6 +3825,12 @@ class RMECSvgGraphHelper {
 		// Display cap, author-configurable (stock hardcodes 3).
 		$limit = max(1, (int) ($displaying_options['simple_triggers_limit'] ?? 3));
 
+		// The 8.0 core moved trigger runtime state to trigger_rtdata (the
+		// triggers table has no value column there); gate on the schema and
+		// mirror each core's own query (8.0 CSvgGraphHelper.php:1169,
+		// 7.4 CSvgGraphHelper.php:1034).
+		$rtdata = !array_key_exists('value', DB::getSchema('triggers')['fields']);
+
 		foreach ($metrics as &$metric) {
 			if ($metric['options']['stacked'] == SVG_GRAPH_STACKED_ON) {
 				continue;
@@ -3834,9 +3840,11 @@ class RMECSvgGraphHelper {
 			// COUNT(*) round trip made this an N+1 on boards with many
 			// candidate triggers.
 			$db_triggers = DBselect(
-				'SELECT DISTINCT h.host,tr.description,tr.triggerid,tr.expression,tr.priority,tr.value'.
-				' FROM triggers tr,functions f,items i,hosts h'.
+				'SELECT DISTINCT h.host,tr.description,tr.triggerid,tr.expression,tr.priority,'.
+					($rtdata ? 'trd.value' : 'tr.value').
+				' FROM triggers tr,'.($rtdata ? 'trigger_rtdata trd,' : '').'functions f,items i,hosts h'.
 				' WHERE tr.triggerid=f.triggerid'.
+				($rtdata ? ' AND trd.triggerid=f.triggerid' : '').
 				" AND f.name IN ('last','min','avg','max')".
 				' AND tr.status='.TRIGGER_STATUS_ENABLED.
 				' AND i.itemid=f.itemid'.

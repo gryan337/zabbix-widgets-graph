@@ -285,7 +285,6 @@ class CWidgetFieldDataSetView extends CWidgetFieldView {
 						'$ms.find("input.input").attr("placeholder", txt);'.
 					'})(jQuery("#'.$groupids_ms->getId().'"), '.json_encode(_('host groups')).');';
 
-#				$host_pattern_field = (new CPatternSelect([
 				$host_pattern_field = (new CRmeHostPatternSelect([
 					'name' => $field_name.'['.$row_num.'][hosts][]',
 					'object_name' => 'hosts',
@@ -316,7 +315,7 @@ class CWidgetFieldDataSetView extends CWidgetFieldView {
 					'add_post_js' => false
 				]))->addClass('js-hosts-multiselect');
 
-				$item_pattern_field = (new CPatternSelect([
+				$item_pattern_field = (new CRmeHostPatternSelect([
 					'name' => $field_name.'['.$row_num.'][items][]',
 					'object_name' => 'items',
 					'data' => $value['items'],
@@ -417,7 +416,6 @@ class CWidgetFieldDataSetView extends CWidgetFieldView {
 					'})(jQuery("#'.$groupids_ms->getId().'"), '.
 						json_encode(_('host groups (scopes /*/key queries)')).');';
 
-#				$host_pattern_field = (new CPatternSelect([
 				$host_pattern_field = (new CRmeHostPatternSelect([
 					'name' => $field_name.'['.$row_num.'][hosts][]',
 					'object_name' => 'hosts',
@@ -647,10 +645,10 @@ class CWidgetFieldDataSetView extends CWidgetFieldView {
 			$item_filter_html[] = implode('', $item_filter_field_view->getTemplates());
 			$item_filter_html[] = new CScriptTag($item_filter_field_view->getJavaScript());
 
-			$item_filter_html[] = new CLabel([
-				_('Item filter required'),
+			$item_filter_html[] = new CLabel([_('Item filter required'),
 				makeHelpIcon(
-					_('When on, this data set draws nothing until the bound widget has a selection. When off, an empty broadcast leaves the pattern unfiltered.'))],
+					_('When on, this data set draws nothing until the bound widget has a selection. When off, an empty broadcast leaves the pattern unfiltered.')
+				)],
 				$field_name.'['.$row_num.'][item_filter_required]'
 			);
 			$item_filter_html[] = new CFormField([

@@ -75,12 +75,19 @@ class CExtendedAggregates {
 			// getDataSourceType()/getElasticsearchEndpoints() static (an
 			// instance call resolves to the static), 8.0 makes them instance
 			// methods on the storage-provider-configured singleton.
-			$provider = Manager::History()->getDataSourceType($item['value_type']);
-
-			if ($item['source'] === 'history' && $provider === ZBX_HISTORY_SOURCE_ELASTIC) {
+			if ($provider === ZBX_HISTORY_SOURCE_ELASTIC
+					&& $function != CWidgetFieldDataSet::AGGREGATE_P95
+					&& $function != CWidgetFieldDataSet::AGGREGATE_P99) {
+				// Percentiles skip the ES arm: the ES percentiles aggregation interpolates
+				// (TDigest) and would disagree with the nearest-rank rule the other arms
+				// apply; history.get raw rows keep one semantics everywhere.
+				// ES-backed items take this arm for EVERY source: ES stores no trends
+				// (the server skips trend accounting for ES-backed value types,
+				// history_elastic.c requires_trends=0), and the core manager's ES arms
+				// aggregate raw history at query time without reading the item source.
 				$es_items[] = $item;
 			}
-			elseif ($provider === ZBX_HISTORY_SOURCE_SQL || $provider === ZBX_HISTORY_SOURCE_ELASTIC) {
+			elseif ($provider === ZBX_HISTORY_SOURCE_SQL) {
 				// Trends stay SQL when history is Elasticsearch-backed.
 				$sql_items[] = $item;
 			}
@@ -371,12 +378,6 @@ class CExtendedAggregates {
 				case CWidgetFieldDataSet::AGGREGATE_SUMAVG:
 					$aggs['value'] = ['avg' => ['field' => 'value']];
 					break;
-				case CWidgetFieldDataSet::AGGREGATE_P95:
-					$aggs['value'] = ['percentiles' => ['field' => 'value', 'percents' => [95], 'keyed' => false]];
-					break;
-				case CWidgetFieldDataSet::AGGREGATE_P99:
-					$aggs['value'] = ['percentiles' => ['field' => 'value', 'percents' => [99], 'keyed' => false]];
-					break;
 			}
 
 			$query = [
@@ -422,6 +423,10 @@ class CExtendedAggregates {
 					[
 						'range' => [
 							'clock' => [
+								// ES 8 parses bare numeric date-range bounds as epoch_millis (ES 7
+								// used the field's format); name the stored format explicitly. The
+								// equivalent core constant exists on the 8.0 core only.
+								'format' => 'epoch_second',
 								'gte' => $time_from,
 								'lte' => $time_to
 							]

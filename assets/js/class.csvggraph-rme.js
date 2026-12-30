@@ -16,6 +16,7 @@
  *  - show_problems - show problems in hintbox when mouse is moved over the problem zone;
  *  - min_period - min period in seconds that must be s-boxed to change the data in dashboard timeselector.
  */
+
 (function ($) {
 	"use strict";
 
@@ -135,6 +136,7 @@
 		x = _handleDateStr(x, date_retwo);
 
 		return x;
+		
 	}
 
 	function sortHelper(x) {
@@ -462,14 +464,8 @@
 			delete graph[0].event_y;
 			hintBox.positionElement(e, graph[0], graph[0].hintBoxItem);
 
-			if (typeof Focuser !== 'undefined') {
-				Focuser.recoverFocus(graph[0].hintBoxItem[0]);
-				Focuser.containFocus(graph[0].hintBoxItem[0]);
-			}
-			else {
-				Overlay.prototype.recoverFocus.call({'$dialogue': graph[0].hintBoxItem});
-				Overlay.prototype.containFocus.call({'$dialogue': graph[0].hintBoxItem});
-			}
+			Focuser.recoverFocus(graph[0].hintBoxItem[0]);
+			Focuser.containFocus(graph[0].hintBoxItem[0]);
 
 			graph
 				.off('mouseup', hintboxSilentMode)
@@ -752,47 +748,45 @@
 
 			case 'staircase':
 			case 'line':
-				// Only elements carrying a label hold samples. The group also
-				// contains the highlight circle, area fill and min/max lines,
-				// which have none. Vertices are matched to labels one element
-				// at a time, so one element can never shift another's values.
-				var data_nodes = node.children;
+				var direction_string = '',
+					labels = [],
+					data_nodes = node.childNodes,
+					elmnt_label;
 
-				for (var n = 0, nl = data_nodes.length; n < nl; n++) {
-					var label = data_nodes[n].getAttribute('label');
+				for (var index = 0, len = data_nodes.length; index < len; index++) {
+					var elmnt_label = data_nodes[index].getAttribute('label');
 
-					if (!label) {
-						continue;
+					if (elmnt_label) {
+						labels.push(elmnt_label);
+
+						if (data_nodes[index].tagName.toLowerCase() === 'circle') {
+							direction_string += ' _' + data_nodes[index].getAttribute('cx')
+								+ ',' + data_nodes[index].getAttribute('cy');
+						}
+						else {
+							direction_string += ' ' + data_nodes[index].getAttribute('d');
+						}
 					}
+				}
 
-					var labels = label.split(','),
-						direction_string = data_nodes[n].tagName.toLowerCase() === 'circle'
-							? '_' + data_nodes[n].getAttribute('cx') + ','
-								+ data_nodes[n].getAttribute('cy')
-							: data_nodes[n].getAttribute('d');
+				labels = labels.join(',').split(',');
+				
+				var direction = ED // Edge transforms 'd' attribute.
+					? direction_string.substr(1).replace(/([ML])\s(\d+)\s(\d+)/g, '$1$2,$3').split(' ')
+					: direction_string.substr(1).split(' ');
 
-					if (!direction_string) {
-						continue;
-					}
+				for (var index = 0, len = direction.length; index < len; index++) {
+					var point = direction[index].substr(1).split(',');
 
-					var direction = ED // Edge transforms 'd' attribute.
-						? direction_string.replace(/([ML])\s(\d+)\s(\d+)/g, '$1$2,$3').split(' ')
-						: direction_string.split(' ');
-
-					for (var index = 0, len = direction.length; index < len; index++) {
-						var point = direction[index].substr(1).split(','),
-							value = labels[geom.type === 'line' ? index : Math.ceil(index / 2)];
-
-						geom.entries.push({
-							x: point[0],
-							y: point[1],
-							v: value === undefined ? null : value,
-							// 'L' continues the current path part; 'M'/'_' starts
-							// a new part / isolated circle, so nothing is drawn
-							// between the previous point and this one.
-							isL: direction[index].charAt(0) === 'L'
-						});
-					}
+					geom.entries.push({
+						x: point[0],
+						y: point[1],
+						v: labels[geom.type === 'line' ? index : Math.ceil(index / 2)],
+						// 'L' continues the current path part; 'M'/'_' starts
+						// a new part / isolated circle, so nothing is drawn
+						// between the previous point and this one.
+						isL: direction[index].charAt(0) === 'L'
+					});
 				}
 				break;
 		}
@@ -956,11 +950,6 @@
 	function getDataPointTolerance(ds) {
 		var data_tag = ds.querySelector(':not(.svg-point-highlight)');
 
-		// A series with no samples in the period draws only the highlight circle.
-		if (data_tag === null) {
-			return 0;
-		}
-
 		if (data_tag.tagName.toLowerCase() === 'circle') {
 			return +ds.childNodes[1].getAttribute('r');
 		}
@@ -1001,7 +990,6 @@
 
 			var problems = findProblems(graph[0], e.offsetX),
 				problems_total = problems.length;
-
 			if (problems_total > 0) {
 				var tbody = jQuery('<tbody>');
 
@@ -1027,6 +1015,7 @@
 							.addClass('list-table compact-view')
 							.append(tbody)
 					);
+
 			}
 		}
 		// Show graph values if mouse is over the graph canvas.
@@ -1037,7 +1026,6 @@
 			// Find values.
 			var points = findValues(graph[0], offsetX).map((p,ii) => ({...p, index:ii}))
 			var orig = [...points]
-
 			var show_hint = false,
 				xy_point = false,
 				tolerance;
@@ -1082,6 +1070,7 @@
 					if (!show_hint && point.v !== null) {
 						show_hint = true;
 					}
+
 					tolerance = point.tol;
 					if (!xy_point && point.v !== null
 							&& (+point.x + tolerance) > e.offsetX && e.offsetX > (+point.x - tolerance)
@@ -1182,7 +1171,6 @@
 						&& hbox[0].querySelector('.svg-graph-hintbox .header') !== null) {
 					var hdr = hbox[0].querySelector('.svg-graph-hintbox .header');
 					var time = new CDate((data.timePeriod.from_ts + (offsetX - data.dimX) * data.spp) * 1000);
-
 					hdr.innerHTML = time.format(PHP_ZBX_FULL_DATE_TIME);
 
 					// Overlay values track the cursor time continuously.
@@ -1241,9 +1229,7 @@
 						// 40px right-margin becomes the MINIMUM gap, not the
 						// only gap.
 						var li = jQuery('<li>').css('display', 'flex').css('align-items', 'center').css('width', 'auto')
-
-						if (closestPoint && closestPoint.index === point.index ||
-							allClosePointIndexes.find(c => c === point.index) > -1) {
+						if (closestPoint && closestPoint.index === point.index || allClosePointIndexes.find(c => c === point.index) > -1) {
 							li.addClass('svg-graph-hintbox-row-highlight')
 						}
 
@@ -1260,7 +1246,6 @@
 
 						var part1text = point.g.getAttribute('data-metric') + ': ';
 						var part2text = point.v;
-
 						var part2parts = point.v.split(' ');
 						if (part2parts.length <= 2 && !DateUnits.includes(point.g.dataset.units)) {
 							var num = parseFloat(part2parts[0]).toFixed(maxDecimals);
@@ -1271,7 +1256,6 @@
 							}
 						}
 						var leftContainer = jQuery('<span>').css('display', 'flex').css('align-items', 'center').css('margin-right', '40px');
-
 						// Text node, never a string: jQuery .append(string) HTML-parses,
 						// so markup in an item name would execute (stored XSS).
 						leftContainer.append(innerSpan).append(document.createTextNode(part1text));
@@ -1483,6 +1467,7 @@
 					if (val.begin_position > e.offsetX) {
 						return false;
 					}
+
 					if (e.offsetX > val.end_position) {
 						return false;
 					}
@@ -1528,7 +1513,6 @@
 				graph
 					.off('mouseup', makeHintboxStatic)
 					.on('mouseup', {graph: graph}, makeHintboxStatic);
-
 				graph.data('hintbox', hbox);
 			}
 			else {

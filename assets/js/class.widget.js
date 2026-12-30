@@ -22,6 +22,7 @@ class CWidgetSvgGraphRME extends CWidget {
 	static AGGREGATE_GROUPING_DATASET = 1;
 
 	static SVG_NS = 'http://www.w3.org/2000/svg';
+	
 	#seconds_per_day = 86400;
 	#seconds_per_hour = 3600;
 	#seconds_per_min = 60;
@@ -689,6 +690,11 @@ class CWidgetSvgGraphRME extends CWidget {
 	// Its rows are selection controls while pinned (see _onPinnedHintboxOpen()).
 	#pinnedBox = null;
 
+	// Metrics selected from pinned hintbox rows. Drives the item broadcast
+	// only - independent of _selected_metrics, which is the legend's
+	// visibility selection (pinned rows never hide series).
+	#broadcast_metrics = new Set();
+
 	// Action-scoped CSRF token for the runtime-state write, latched from the view response.
 	static #state_csrf = null;
 
@@ -825,6 +831,7 @@ class CWidgetSvgGraphRME extends CWidget {
 			// rate for just this synchronous call (no interval is created -
 			// intervals are set in _startUpdating(), not here).
 			this._last_update_time = 0;
+
 			if (this._rf_rate == 0) {
 				this._rf_rate = -1;
 				rf_borrowed = true;
@@ -914,10 +921,8 @@ class CWidgetSvgGraphRME extends CWidget {
 			// (only stock 'svggraph' is exempt; see the _update() override).
 			this._forceUpdate();
 			this.feedback({time_period: value});
-
 			return true;
 		}
-
 		return false;
 	}
 
@@ -1080,12 +1085,14 @@ class CWidgetSvgGraphRME extends CWidget {
 		// over-cap ghosts on the first paint and drop them on the next
 		// refresh.
 		const known_real = this._realSeriesCount();
+
 		this.#compare_base = null;
 		const compare_s = this._compareOffsetSeconds();
 
 		if (compare_s !== null && known_real !== null
 				&& known_real <= CWidgetSvgGraphRME.COMPARE_MAX_SERIES) {
 			const base = request_data.fields.ds.length;
+
 			request_data.fields.ds = request_data.fields.ds.concat(request_data.fields.ds.map(d => {
 				const own_shift = CWidgetSvgGraphRME.parseTimeUnitSeconds(d.timeshift ?? '') ?? 0;
 
@@ -1270,6 +1277,7 @@ class CWidgetSvgGraphRME extends CWidget {
 	 */
 	_clientStackingActive() {
 		const C = this.#cr?.const;
+
 		return this.#cr?.client_stacking === 1 && this.#cr.metrics.some(
 			m => m.stacked === C.SVG_GRAPH_STACKED_ON
 				&& (m.type === C.SVG_GRAPH_TYPE_LINE || m.type === C.SVG_GRAPH_TYPE_STAIRCASE)
@@ -1505,8 +1513,7 @@ class CWidgetSvgGraphRME extends CWidget {
 			this._redrawClientLayers();
 		}
 
-		this.#broadcastSelection();
-		this._markPinnedRows();
+		this.#broadcastSelection(this._selected_metrics);
 	}
 
 	// Selection semantics shared by legend items and pinned-hintbox rows:
@@ -1520,6 +1527,7 @@ class CWidgetSvgGraphRME extends CWidget {
 				const all = (this._legendItemName && this._legendItemName.size > 0)
 					? this._legendItemName.values()
 					: (this.#cr?.metrics ?? []).map(m => m.name);
+
 				this._selected_metrics = new Set(all);
 				this._selected_metrics.delete(metric);
 			}
@@ -1546,9 +1554,11 @@ class CWidgetSvgGraphRME extends CWidget {
 
 	/**
 	 * Wire the rows of a freshly pinned value hintbox as selection controls
-	 * (8.0 pinned-hintbox family, routed through the module's selection
-	 * model): activation toggles the row's metric like a legend click, hover
-	 * or focus highlights its series in the graph. Called by
+	 * (8.0 core pinned-hintbox semantics): activation toggles the row's
+	 * metric in the broadcast selection only - series visibility is the
+	 * legend's job and is not touched. Hovering or focusing a row highlights
+	 * its series; with no row hovered, every broadcast-selected series stays
+	 * highlighted (hover always wins over the selection emphasis). Called by
 	 * class.csvggraph-rme.js when a value hintbox freezes; the rows live
 	 * until the box is destroyed, so listeners die with them.
 	 */
@@ -1563,7 +1573,8 @@ class CWidgetSvgGraphRME extends CWidget {
 				if (!li.dataset.metric) {
 					return;
 				}
-				this._toggleMetricSelection(li.dataset.metric, e.ctrlKey || e.metaKey);
+
+				this.#togglePinnedBroadcast(li.dataset.metric, e.ctrlKey || e.metaKey);
 			};
 
 			li.addEventListener('click', activate);
@@ -1574,12 +1585,13 @@ class CWidgetSvgGraphRME extends CWidget {
 				}
 			});
 			li.addEventListener('mouseenter', () => this._setPinnedRowHighlight(li));
-			li.addEventListener('mouseleave', () => this._clearSeriesHighlight());
+			li.addEventListener('mouseleave', () => this.#resetPinnedHighlight());
 			li.addEventListener('focus', () => this._setPinnedRowHighlight(li));
-			li.addEventListener('blur', () => this._clearSeriesHighlight());
+			li.addEventListener('blur', () => this.#resetPinnedHighlight());
 		}
 
 		this._markPinnedRows();
+		this.#resetPinnedHighlight();
 	}
 
 	_onPinnedHintboxClose() {
@@ -1587,31 +1599,115 @@ class CWidgetSvgGraphRME extends CWidget {
 		this._clearSeriesHighlight();
 	}
 
-	// Row carries selected iff its metric is in the selection set.
+	// Row carries selected iff its metric is in the broadcast selection.
 	_markPinnedRows() {
 		if (this.#pinnedBox === null) {
 			return;
 		}
 
 		for (const li of this.#pinnedBox.querySelectorAll('.has-broadcast-data')) {
-			const on = this._selected_metrics.has(li.dataset.metric);
+			const on = this.#broadcast_metrics.has(li.dataset.metric);
 
 			li.classList.toggle('selected', on);
 			li.setAttribute('aria-checked', on ? 'true' : 'false');
 		}
 	}
 
+	// Plain activiation = exclusive select (re-activating the only selected
+	// row clears and retracts the broadcast), ctrl/meta = multi toggle.
+	#togglePinnedBroadcast(metric, multi) {
+		if (multi) {
+			if (this.#broadcast_metrics.has(metric)) {
+				this.#broadcast_metrics.delete(metric);
+			}
+			else {
+				this.#broadcast_metrics.add(metric);
+			}
+		}
+		else {
+			if (this.#broadcast_metrics.size === 1 && this.#broadcast_metrics.has(metric)) {
+				this.#broadcast_metrics.clear();
+			}
+			else {
+				this.#broadcast_metrics.clear();
+				this.#broadcast_metrics.add(metric);
+			}
+		}
+
+		this.#broadcastSelection(this.#broadcast_metrics);
+	}
+
 	// Emphasize the hovered row's series: the svg and the series group both
-	// get 'highlighted' and CSS dims every non-highlighted series. Resolved
-	// per hover via the payload binding (name + itemid first, name as the
-	// duplicate-name fallback); hidden series (display:none via selection)
-	// are skipped - dimming everything around an invisible series reads as
-	// a paint error.
+	// get 'highlighted' and CSS dims every non-highlighted series.
 	_setPinnedRowHighlight(li) {
 		this._clearSeriesHighlight();
 
-		// The dataset index breaks the tie between clones that share name AND
-		// itemid (compare-mode ghosts, duplicate-name datasets).
+		const g = this.#pinnedRowSeriesGroup(li);
+
+		if (g === null) {
+			return;
+		}
+
+		g.classList.add('highlighted');
+		this._svg.classList.add('highlighted');
+	}
+
+	// No row hovered: every broadcast-selected series stays highlighted
+	// (8.0 core fallback to the selected row, extended to the multi
+	// selection); nothing selected clears the emphasis entirely. The set
+	// comes from the broadcast state, not the row list: the frozen box only
+	// lists series visible at pin time, so a series broadcast from the
+	// legend afterwards has no row and must not read as dimmed. Rows give
+	// the precise binding where they exist; rowless broadcast names resolve
+	// by name (every clone sharing the name, matching the broadcast payload).
+	#resetPinnedHighlight() {
+		this._clearSeriesHighlight();
+
+		if (this.#pinnedBox === null) {
+			return;
+		}
+
+		const groups = new Set();
+		const row_metrics = new Set();
+
+		for (const li of this.#pinnedBox.querySelectorAll('.has-broadcast-data.selected')) {
+			row_metrics.add(li.dataset.metric);
+
+			const g = this.#pinnedRowSeriesGroup(li);
+
+			if (g !== null) {
+				groups.add(g);
+			}
+		}
+
+		for (const name of this.#broadcast_metrics) {
+			if (row_metrics.has(name)) {
+				continue;
+			}
+
+			for (const m of (this.#cr?.metrics ?? []).filter(m => m.name === name)) {
+				if (m._g && m._g.style.display !== 'none') {
+					groups.add(m._g);
+				}
+			}
+		}
+
+		for (const g of groups) {
+			g.classList.add('highlighted');
+		}
+
+		if (groups.size > 0) {
+			this._svg.classList.add('highlighted');
+		}
+	}
+
+	// Resolve a hintbox row to its series group via the payload binding
+	// (name + itemid + dataset index first - the index breaks the tie
+	// between clones sharing name AND itemid (compare-mode ghosts,
+	// duplicate-name datasets) - then name + itemid, then name). Hidden
+	// series (display:none via legend selection) resolve to null - dimming
+	// everything around an invisible series reads as a paint error.
+	#pinnedRowSeriesGroup(li) {	
 		const metrics = this.#cr?.metrics ?? [];
 		const m = metrics.find(x => x.name === li.dataset.metric
 				&& String(x.itemid) === li.dataset.itemid && String(x.data_set) === li.dataset.index)
@@ -1619,12 +1715,7 @@ class CWidgetSvgGraphRME extends CWidget {
 			?? metrics.find(x => x.name === li.dataset.metric);
 		const g = m?._g;
 
-		if (!g || g.style.display === 'none') {
-			return;
-		}
-
-		g.classList.add('highlighted');
-		this._svg.classList.add('highlighted');
+		return (!g || g.style.display === 'none') ? null : g;
 	}
 
 	_clearSeriesHighlight() {
@@ -1643,9 +1734,19 @@ class CWidgetSvgGraphRME extends CWidget {
 	// (statustimeline donor shape: RME JSON entries, bare-id collapse for a single item,
 	// '000000' retract). The time period stays on the zoom channel - selection sends do
 	// not carry _timeperiod, so picking a series never fights an active zoom.
-	#broadcastSelection() {
+	#broadcastSelection(selected_name) {
+		// The broadcast selection mirrors whatever was broadcast last, no
+		// matter which control sent it (legend or pinned-hintbox row), so the
+		// pinned rows always mark the actual broadcast state.
+		if (selected_names !== this.#broadcast_metrics) {
+			this.#broadcast_metrics = new Set(selected_names);
+		}
+
+		this._markPinnedRows();
+		this.#resetPinnedHighlight();
+		
 		const metrics = this.#cr?.metrics ?? [];
-		const selected = metrics.filter(m => this._selected_metrics.has(m.name));
+		const selected = metrics.filter(m => selected_names.has(m.name));
 
 		if (selected.length === 0) {
 			// Retract once per broadcast episode; an all-visible state that never
@@ -1718,7 +1819,6 @@ class CWidgetSvgGraphRME extends CWidget {
 
 	_openLegendMenu(metric, cx, cy, anchor_item) {
 		this._closeLegendMenu();
-
 		this.#lqPrevFocus = document.activeElement;
 
 		// Dashboard slideshow and widget updates only defer while an element
@@ -1988,7 +2088,6 @@ class CWidgetSvgGraphRME extends CWidget {
 			// jQuery maps mouseleave binds to native mouseout, so a dispatched
 			// MouseEvent('mouseleave') never reaches the handler - trigger().
 			jQuery(this._svg).trigger('mouseleave');
-
 			o.boxing = true;
 			this._pauseUpdating();
 
@@ -3792,16 +3891,18 @@ class CWidgetSvgGraphRME extends CWidget {
 		const needL = yLeft ? widest('left', yLeft) + 6 : 0;
 		const needR = yRight ? widest('right', yRight) + 6 : 0;
 
-		// Grow a column only when a label would not fit it. The test uses the
-		// browser's own text measurement, which decides what gets clipped, so
-		// no tolerance for server (GD) measurement differences is wanted: any
-		// slack here leaves a band where labels are cut off without a resize.
+		// canvas.measureText and the server's GD imagettfbbox() disagree by a
+		// few px on the same string (different raterizers; GD sizes at 11pt,
+		// browser at 11px) - but the browser measurement is the on-screen
+		// truth for client-rendered labels, so the column grows on ANY
+		// deficit: a few-px plot shift against the server frame beats labels
+		// clipped at the left edge (tight 8.0 server columns clip otherwise).
 		// Cap at the server's max_yaxis_width so a runaway label (unixtime,
 		// !literal with huge numbers) can't eat the whole canvas.
 		const CAP = 120;
 
 		const nx = (needL > this.#serverDimX) ? Math.min(CAP, needL) : this.#serverDimX;
-		const nR = (needR > off.right) ? Math.min(CAP, needR) : off.right;
+		const nR = (needR > off.right)	? Math.min(CAP, needR) : off.right;
 		const nw = Math.max(0, svgW - nx - nR);
 
 		if (nx === d.x && nw === d.w) return; // nothing to do
@@ -3880,10 +3981,9 @@ class CWidgetSvgGraphRME extends CWidget {
 			pdata.spp  = this._svg_options.spp;
 		}
 
-		// Server-frame snapshot is at the old geometry; invalidate so "clear
-		// selection" redraws from the payload rather than restoring a
-		// mispositioned frame.
-		this.#serverFrame = null;
+		// The server-frame snapshot stays valid: it carries its own X geometry
+		// (clip, bottom axis, overlays, dims), so _restoreServerFrame() undoes
+		// this widening without a server round trip.
 	}
 
 	_resizeClientSide() {
@@ -4307,6 +4407,11 @@ class CWidgetSvgGraphRME extends CWidget {
 			trigInner.set(tg.getAttribute('class'), tg.innerHTML);
 		}
 
+		const axisBottom = this._svg.querySelector('g.svg-graph-axis-bottom');
+		const clipPath   = this._svg.querySelector('clipPath > path');
+		const workTime   = this._svg.querySelector('.svg-graph-working-time');
+		const problems   = this._svg.querySelector('.svg-graph-problems');
+
 		this.#serverFrame = {
 			metricInner,
 			axisLeft: axisLeft ? axisLeft.innerHTML : null,
@@ -4314,7 +4419,20 @@ class CWidgetSvgGraphRME extends CWidget {
 			gridD: gridPath ? gridPath.getAttribute('d') : null,
 			pctLeft: pctLeft ? pctLeft.innerHTML : null,
 			pctRight: pctRight ? pctRight.innerHTML : null,
-			trigInner
+			trigInner,
+			// X geometry at capture time._ fitYAxisColumns() may widen the
+			// label column between capture and restore; carrying the clip,
+			// bottom axis, x-anchored overlays and dims in the frame keeps a
+			// restore self-consistent at the captured geometry, so widening
+			// never needs to invalidate the frame (and "clear selection"
+			// never needs a server round trip).
+			axisBottom: axisBottom ? axisBottom.innerHTML : null,
+			clipD:      clipPath   ? clipPath.getAttribute('d') : null,
+			workTime:   workTime   ? workTime.innerHTML   : null,
+			problems:   problems   ? problems.innerHTML   : null,
+			dimX: this._svg_options.dims.x,
+			dimW: this._svg_options.dims.w,
+			spp:  this._svg_options.spp
 		};
 	}
 
@@ -4323,16 +4441,8 @@ class CWidgetSvgGraphRME extends CWidget {
 	 * and lossless - used when the user toggles back to "all metrics visible".
 	 */
 	_restoreServerFrame() {
-		// No snapshot (axis column refit or client resize dropped it): every
-		// series is still in the payload, so redraw locally. A server round-trip
-		// is deferred by the base class while the hintbox is open.
 		if (!this.#serverFrame) {
-			if (!this._rerenderClient()) {
-				this._forceUpdate();
-			}
-			else if (this._hasNoClientState()) {
-				this._snapshotServerFrame();
-			}
+			this._forceUpdate();
 			return;
 		}
 
@@ -4353,6 +4463,32 @@ class CWidgetSvgGraphRME extends CWidget {
 		const pctRight = this._svg.querySelector('g.svg-graph-percentile-' + this.#cr.const.GRAPH_YAXIS_SIDE_RIGHT);
 		if (pctLeft  && this.#serverFrame.pctLeft  !== null) pctLeft.innerHTML  = this.#serverFrame.pctLeft;
 		if (pctRight && this.#serverFrame.pctRight !== null) pctRight.innerHTML = this.#serverFrame.pctRight;
+
+		// X-anchored pieces and dims, captured with the frame: undoes any
+		// label-column widening done by _fitYAxisColumns() since capture.
+		const axisBottom = this._svg.querySelector('g.svg-graph-axis-bottom');
+		if (axisBottom && this.#serverFrame.axisBottom !== null) axisBottom.innerHTML = this.#serverFrame.axisBottom;
+
+		const clipPath = this._svg.querySelector('clipPath > path');
+		if (clipPath && this.#serverFrame.clipD !== null) clipPath.setAttribute('d', this.#serverFrame.clipD);
+
+		const workTime = this._svg.querySelector('.svg-graph-working-time');
+		if (workTime && this.#serverFrame.workTime !== null) workTime.innerHTML = this.#serverFrame.workTime;
+
+		const problems = this._svg.querySelector('.svg-graph-problems');
+		if (problems && this.#serverFrame.problems !== null) problems.innerHTML = this.#serverFrame.problems;
+
+		const d = this._svg_options.dims;
+		d.x = this.#serverFrame.dimX;
+		d.w = this.#serverFrame.dimW;
+		this._svg_options.spp = this.#serverFrame.spp;
+
+		const pdata = jQuery(this._svg).data('options');
+		if (pdata) {
+			pdata.dimX = d.x;
+			pdata.dimW = d.w;
+			pdata.spp  = this._svg_options.spp;
+		}
 
 		for (const tg of this._svg.querySelectorAll('g.svg-graph-simple-trigger')) {
 			const html = this.#serverFrame.trigInner.get(tg.getAttribute('class'));
@@ -5773,6 +5909,7 @@ class CWidgetSvgGraphRME extends CWidget {
 					const runStart = fragments.length;
 					let a = runA;
 					let sign = S[runA].own < 0 ? -1 : 1;
+
 					for (let i = runA + 1; i <= runB; i++) {
 						const s = S[i].own < 0 ? -1 : 1;
 						if (s !== sign && S[i].own !== 0 && S[i - 1].own !== 0) {
@@ -5861,6 +5998,7 @@ class CWidgetSvgGraphRME extends CWidget {
 				}
 				if (lead) dArea += ' L' + lead.x + ',' + botY[a];
 				dArea += ' Z';
+
 				const area = document.createElementNS(CWidgetSvgGraphRME.SVG_NS, 'path');
 				area.setAttribute('class', 'svg-graph-area');
 				area.setAttribute('d', dArea);
@@ -6130,7 +6268,6 @@ class CWidgetSvgGraphRME extends CWidget {
 	_redrawAxis(sideKey, yScale) {
 		const cls = sideKey === 'left' ? 'svg-graph-axis-left' : 'svg-graph-axis-right';
 		const axisG = this._svg.querySelector('g.' + cls);
-
 		if (!axisG) return;
 
 		axisG.querySelectorAll('text').forEach(t => t.remove());
@@ -7255,6 +7392,7 @@ class CWidgetSvgGraphRME extends CWidget {
 			const oldTooltip = document.getElementById(this._legend_tooltip_id);
 			if (oldTooltip) oldTooltip.remove();
 		}
+
 		this._legend_tooltip_id = tooltip.id;
 		return tooltip;
 	}
@@ -7343,10 +7481,12 @@ class CWidgetSvgGraphRME extends CWidget {
 		trigger.classList.toggle('active', this.#aggOverrideActive !== 'original'
 			|| this.#clipOutliers !== 'off' || this.#compareMode !== 'off'
 		);
+
 		trigger.addEventListener('click', (e) => {
 			e.stopPropagation();
 			this._toggleGraphDisplayMenu(trigger);
 		});
+
 		trigger.addEventListener('keydown', (e) => {
 			if (e.key === 'Enter' || e.key === ' ') {
 				e.preventDefault();
@@ -8536,6 +8676,7 @@ class CWidgetSvgGraphRME extends CWidget {
 			const place_below = natural <= below || below >= above;
 			const space = place_below ? below : above;
 			panel.style.maxHeight = `${Math.round(Math.min(space, window.innerHeight * 0.8))}px`;
+
 			const height = panel.getBoundingClientRect().height;
 			panel.style.top = `${Math.round(place_below ? rect.bottom : Math.max(margin, rect.top - height))}px`;
 

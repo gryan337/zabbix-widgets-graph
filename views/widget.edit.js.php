@@ -151,6 +151,82 @@ window.widget_form = new class extends CWidgetForm {
 			}
 		});
 
+		// Dataset labels are width-capped and may truncate; surface the full
+		// text through the core hintbox. The document-level '[data-hintbox=1]'
+		// delegate evaluates its selector only when the event bubbles up, so
+		// setting the attributes here, just in time, is enough. Both content
+		// attribute names are set: 7.4 reads data-hintbox-contents, 8.0 reads
+		// data-hintbox-html.
+		this._form.addEventListener('mouseover', e => {
+			const label = e.target.closest('.dataset-body .form-grid > label');
+
+			if (label === null || e.target.closest('.btn-icon') !== null) {
+				return;
+			}
+
+			if (label.scrollWidth > label.clientWidth) {
+				const hint_text = label.textContent.trim()
+					.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+				label.dataset.hintbox = '1';
+				label.dataset.hintboxContents = hint_text;
+				label.dataset.hintboxHtml = hint_text;
+
+				// 8.0 init.js puts title=textContent on truncated labels from a
+				// document-level handler on this same event; clear it once that
+				// handler has run, or the browser tooltip doubles the hintbox.
+				setTimeout(() => label.removeAttribute('title'));
+			}
+			else {
+				delete label.dataset.hintbox;
+				delete label.dataset.hintboxContents;
+				delete label.dataset.hintboxHtml;
+			}
+		});
+
+		// The item-pattern type-ahead filters on host groups AND host patterns.
+		// Host patterns travel via filter_preselect; groupids cannot ride its
+		// submit_parameters (getFilterPreselect() drops them whenever the
+		// preselect source is empty), so they ride the suggest URL instead,
+		// refreshed when the field gains focus. The suggest cache is keyed on
+		// search + preselect values only, so it is wiped when the URL changes.
+		this._dataset_wrapper.addEventListener('focusin', e => {
+			const ms_el = e.target.closest('.js-items-multiselect');
+
+			if (ms_el === null) {
+				return;
+			}
+
+			const row = ms_el.closest('.<?= ZBX_STYLE_LIST_ACCORDION_ITEM ?>');
+			const $groups_ms = row !== null ? jQuery('.js-groupids-multiselect', row) : jQuery();
+			const ms = jQuery(ms_el).data('multielect');
+
+			if ($groups_ms.length === 0 || ms === undefined) {
+				return;
+			}
+
+			const [path, query] = ms.options.url.split('?')
+			const params = new URLSearchParams(query);
+
+			if (params.get('action') !== 'widget.svggraph-rme.patternselect') {
+				return;
+			}
+
+			params.delete('groupids[]');
+
+			for (const group of $groups_ms.multiselect('getData')) {
+				params.append('groupids[]', group.id);
+			}
+
+			const url = `${path}?${params.toString()}`;
+
+			if (url !== ms.options.url) {
+				ms.options.url = url;
+				ms.values.searches = {};
+				ms.values.searching = {};
+			}
+		});
+
 		this._datasetTabInit();
 		this._problemsTabInit();
 

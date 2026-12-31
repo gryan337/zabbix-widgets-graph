@@ -1738,15 +1738,15 @@ class CWidgetSvgGraphRME extends CWidget {
 		// The broadcast selection mirrors whatever was broadcast last, no
 		// matter which control sent it (legend or pinned-hintbox row), so the
 		// pinned rows always mark the actual broadcast state.
-		if (selected_names !== this.#broadcast_metrics) {
-			this.#broadcast_metrics = new Set(selected_names);
+		if (selected_name !== this.#broadcast_metrics) {
+			this.#broadcast_metrics = new Set(selected_name);
 		}
 
 		this._markPinnedRows();
 		this.#resetPinnedHighlight();
 		
 		const metrics = this.#cr?.metrics ?? [];
-		const selected = metrics.filter(m => selected_names.has(m.name));
+		const selected = metrics.filter(m => selected_name.has(m.name));
 
 		if (selected.length === 0) {
 			// Retract once per broadcast episode; an all-visible state that never

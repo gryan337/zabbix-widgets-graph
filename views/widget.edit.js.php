@@ -214,7 +214,7 @@ window.widget_form = new class extends CWidgetForm {
 
 			params.delete('groupids[]');
 
-			for (const group of $groups_ms.multiselect('getData')) {
+			for (const group of $groups_ms.multiSelect('getData')) {
 				params.append('groupids[]', group.id);
 			}
 

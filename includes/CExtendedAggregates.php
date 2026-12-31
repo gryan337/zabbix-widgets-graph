@@ -75,6 +75,7 @@ class CExtendedAggregates {
 			// getDataSourceType()/getElasticsearchEndpoints() static (an
 			// instance call resolves to the static), 8.0 makes them instance
 			// methods on the storage-provider-configured singleton.
+			$provider = Manager::History()->getDataSourceType($item['value_type']);
 			if ($provider === ZBX_HISTORY_SOURCE_ELASTIC
 					&& $function != CWidgetFieldDataSet::AGGREGATE_P95
 					&& $function != CWidgetFieldDataSet::AGGREGATE_P99) {

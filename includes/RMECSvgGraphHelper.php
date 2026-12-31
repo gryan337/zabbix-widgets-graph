@@ -455,7 +455,10 @@ class RMECSvgGraphHelper {
 					];
 				}
 			}
-			elseif (isset($metric['itemid'])) {
+			elseif (!empty($metric['itemid'])) {
+				// The guard skips a formula line that resolved no operands
+				// (itemid stays 0): there is no citem to offer actions for.
+				// Formula lines with operands carry 'items' and never get here.
 				$menu_items[] = [
 					'itemid' => $metric['itemid'],
 					'hostid' => $metric['hosts'][0]['hostid'] ?? '',
@@ -1417,6 +1420,7 @@ class RMECSvgGraphHelper {
 			// ---- resolve every /host/key?[filter] query to real items -----
 			$fetch_items = [];   // itemid => ['itemid','value_type','source']
 			$item_qids   = [];   // itemid => [qid, ...] (an item can satisfy >1 query)
+			$menu_items  = [];   // itemid => operand identity for the legend quick-action menu
 	
 			foreach ($ev->getQueries() as $qid => $q) {
 				// String/text/log items are eligible only when every function
@@ -1427,7 +1431,10 @@ class RMECSvgGraphHelper {
 					&& !array_diff($q_fns, CGraphFormulaEvaluator::STRING_OK_FUNCS);
 
 				$item_options = [
-					'output' => ['itemid', 'name', 'value_type', 'history', 'trends'],
+					'output' => ['itemid', 'name', 'key_', 'value_type', 'history', 'trends', 'hostid'],
+					// Host identity rides along for the legend quick-action
+					// menu (same item shape the pattern path hands the menu).
+					'selectHosts' => ['hostid', 'name'],
 					'webitems' => true,
 					// Enabled items on monitored hosts, like the pattern
 					// path - and the existence fact exists_foreach() reports.
@@ -1523,7 +1530,6 @@ class RMECSvgGraphHelper {
 					// union of item tags and host tags (template-inherited
 					// included). item.get 'tags' filters item tags only, so
 					// host-tag matches need their own host.get leg.
-					$item_options['output'][] = 'hostid';
 					$item_options['selectTags'] = ['tag', 'value'];
 
 					// Group names -> subgroup-expanded id sets, one lookup for
@@ -1669,6 +1675,14 @@ class RMECSvgGraphHelper {
 							'name' => $item['name'],
 							'value_type' => $item['value_type'],
 							'source' => self::pickOperandSource($item, $tp, $width, $data_source)
+						];
+					}
+					if (!array_key_exists($itemid, $menu_items)) {
+						$menu_items[$itemid] = [
+							'itemid' => $item['itemid'],
+							'name' => $item['name'],
+							'key_' => $item['vkey_'],
+							'hosts' => $item['hosts']
 						];
 					}
 				}
@@ -1966,10 +1980,24 @@ class RMECSvgGraphHelper {
 				[$units, $units_long] = explode(',', $units, 2);
 			}
 
+			// The client renders the menu list with a host header whenever the 
+			// host changes in list order - sort host-first so each host groups
+			// once.
+			usort($menu_item, static fn(array $a, array $b): int =>
+				strnatcasecmp($a['hosts'][0]['name'] ?? '', $b['hosts'][0]['name'] ?? '')
+					?: strnatcasecmp($a['name'], $b['name'])
+			);
+
+			// A single resolved operand gives the lines a real identity: it
+			// broadcasts, stamps and reports problems like a plain line for
+			// that item. Multi-operand forulas stay synthetic (itemid 0) and
+			// answer for all operands via 'items'.
+			$one = count($menu_items) === 1 ? $menu_items[0] : null;
+
 			$metrics[] = [
-				'itemid' => 0,
-				'hostid' => 0,
-				'hosts' => [['name' => '']],
+				'itemid' => $one !== null ? $one['itemid'] : 0,
+				'hostid' => $one !== null ? ($one['hosts'][0]['hostid'] ?? 0) : 0,
+				'hosts' => $one !== null && $one['hosts'] ? $one['hosts'] : [['name' => '']],
 				'name' => $name,
 				'units' => $units,
 				'units_long' => $units_long,
@@ -1980,6 +2008,9 @@ class RMECSvgGraphHelper {
 				'time_period' => $tp,
 				'data_set' => $index,
 				'has_palette' => false,
+				// Operand provenance: the legend quick-action menu offers
+				// history/configuration for the items the formula resolved.
+				'items' => $menu_items,
 				'points' => $points,
 				'options' => [
 					'color' => $color,
@@ -2252,8 +2283,7 @@ class RMECSvgGraphHelper {
 			if (CHousekeepingHelper::get(CHousekeepingHelper::HK_TRENDS_GLOBAL)) {
 				foreach ($metrics as &$metric) {
 					if ($metric['trends'] != 0) {
-						$metric['trends'] =
-							timeUnitToSeconds(CHousekeepingHelper::get(CHousekeepingHelper::HK_TRENDS));
+						$metric['trends'] =	timeUnitToSeconds(CHousekeepingHelper::get(CHousekeepingHelper::HK_TRENDS));
 					}
 				}
 				unset($metric);
@@ -3181,6 +3211,7 @@ class RMECSvgGraphHelper {
 				}
 
 				$item['units'] = $metric['units'];
+
 				if ($stat_cols) {
 					$item['stats'] = self::computeLegendStats($stat_cols, $min_values, $avg_values, $max_values,
 						$metric, $totals, $legend_options
@@ -3267,12 +3298,14 @@ class RMECSvgGraphHelper {
 					break;
 				case CWidgetFieldLegendStats::STAT_TOTAL:
 					// Plain items: raw-history integrator (table parity, see
-					// getRateTotals). Aggregated datasets: time integral of
-					// the DRAWN series - each bucket states its own time
-					// coverage, so the coverage rules do not apply. Note:
-					// drawn values include a dataset custom_multiplier;
-					// raw-history totals do not.
+					// getRateTotals). Aggregated datasets AND formula lines:
+					// time integral of the DRAWN series - each bucket states
+					// its own time coverage, so the coverage rules do not
+					// apply (a formula's DB rows are its own operands, not the
+					// drawn series). Note: drawn values include a dataset
+					// custom_multiplier; raw-history totals do not.
 					$cell = ($metric['options']['aggregate_function'] ?? AGGREGATE_NONE) != AGGREGATE_NONE
+							|| ($metric['options']['dataset_type'] ?? null) === CWidgetFieldDataSet::DATASET_TYPE_FORMULA
 						? self::aggregatedSeriesTotal($metric, $legend_options)
 						: $totals[$metric['itemid'] ?? 0] ?? null;
 					break;
@@ -3370,7 +3403,11 @@ class RMECSvgGraphHelper {
 		$eligible = [];
 
 		foreach ($metrics as $metric) {
+			// Formula lines never total from the DB: their stored rows are the
+			// operands, not the drawn (computed) series - they integrate their
+			// drawn points instead (see STAT_TOTAL routing in getLegend()).
 			if (($metric['options']['aggregate_function'] ?? AGGREGATE_NONE) != AGGREGATE_NONE
+					|| ($metric['options']['dataset_type'] ?? null) === CWidgetFieldDataSet::DATASET_TYPE_FORMULA
 					|| !array_key_exists('itemid', $metric)
 					|| self::rateUnitConversion($metric['units'], $rate_base) === null) {
 				continue;
@@ -4035,10 +4072,13 @@ class RMECSvgGraphHelper {
 
 	// One metric's broadcast itemids, the 8.0 rule (CSvgGraphHelper.php:1355):
 	// a by-dataset aggregate answers for every backing item, anything else for
-	// its single item.
+	// its single item. Synthetic metrics (formula datasets, itemid 0) are the
+	// same many-items shape: they answer for their resolved operand items.
 	private static function metricItemids(array $metric): array {
-		return ($metric['options']['aggregate_grouping'] ?? null) == GRAPH_AGGREGATE_BY_DATASET
-			&& !empty($metric['items'])
+		$many = ($metric['options']['aggregate_grouping'] ?? null) == GRAPH_AGGREGATE_BY_DATASET
+			|| empty($metric['itemid']);
+
+		return $many && !empty($metric['items'])
 			? array_column($metric['items'], 'itemid')
 			: [$metric['itemid'] ?? 0];
 	}

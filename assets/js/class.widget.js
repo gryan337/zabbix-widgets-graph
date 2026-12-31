@@ -7536,7 +7536,10 @@ class CWidgetSvgGraphRME extends CWidget {
 				id: 'interval',
 				label: t('Interval'),
 				help: t('Bucket size for the runtime aggregation. Auto picks a size from the displayed time range.'),
-				enabled: () => staged.view !== 'original',
+				// Inert outside the aggregate views: 'original' sends the
+				// configured per-dataset intervals, 'each' is unaggregated
+				// (function 0 - the server never reads the interval).
+				enabled: () => staged.view !== 'original' && staged.view !== 'each',
 				disabled_tip: t('Interval applies to aggregate views'),
 				layout: 'row',
 				custom_key: 'interval_custom',
@@ -7971,6 +7974,21 @@ class CWidgetSvgGraphRME extends CWidget {
 
 				section_wraps.get(section.key).classList.toggle('rme-disabled', all_disabled);
 
+				// A disabled section is not expandable (the header click
+				// guard) - and one already open collapses when a selection
+				// elsewhere disables it.
+				const header_el = section_wraps.get(section.key).querySelector('.rme-panel-group-header');
+				header_el.setAttribute('aria-disabled', all_disabled ? 'true' : 'false');
+
+				const body_el = section_bodies.get(section.key);
+				if (all_disabled && !body_el.hidden) {
+					body_el.hidden = true;
+					header_el.setAttribute('aria-expanded', 'false');
+					const chevron_el = header_el.querySelector('.rme-panel-chevron');
+					chevron_el.classList.remove('zi-chevron-down');
+					chevron_el.classList.add('zi-chevron-right');
+				}
+
 				// Error badge: only while collapsed - expanding reveals the
 				// invalid field itself (red border).
 				const has_invalid = section.controls.some(c => {
@@ -8020,10 +8038,13 @@ class CWidgetSvgGraphRME extends CWidget {
 				const v = input.value.trim();
 
 				if (!group.custom_rx.test(v)) {
-					// Interval inert in Default view: fall back to the last
-					// good custom value instead of blocking the commit.
-					if (group.id === 'interval' && staged.view === 'original'
-							&& staged.interval_custom !== '') {
+					// Interval is inert in Default view: (configured dataset
+					// intervals ride the request) and in Each metric (no
+					// aggregation): never block the commit on it there.
+					// Resolution falls back to the last good custom value,
+					// else Auto.
+					if (group.id === 'interval'
+							&& (staged.view === 'original' || staged.view === 'each')) {
 						continue;
 					}
 					markInvalid(input);
@@ -8313,6 +8334,11 @@ class CWidgetSvgGraphRME extends CWidget {
 			header.addEventListener('click', e => {
 				e.stopPropagation();
 				const expand = body.hidden;
+				// A fully disabled section stays collapsed: its rows are
+				// inert and the header summary already carries the reason.
+				if (expand && section.controls.every(c => !groupEnabled(c))) {
+					return;
+				}
 				body.hidden = !expand;
 				header.setAttribute('aria-expanded', expand ? 'true' : 'false');
 				chevron.classList.toggle('zi-chevron-down', expand);

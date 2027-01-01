@@ -1681,7 +1681,7 @@ class RMECSvgGraphHelper {
 						$menu_items[$itemid] = [
 							'itemid' => $item['itemid'],
 							'name' => $item['name'],
-							'key_' => $item['vkey_'],
+							'key_' => $item['key_'],
 							'hosts' => $item['hosts']
 						];
 					}
@@ -1983,7 +1983,7 @@ class RMECSvgGraphHelper {
 			// The client renders the menu list with a host header whenever the 
 			// host changes in list order - sort host-first so each host groups
 			// once.
-			usort($menu_item, static fn(array $a, array $b): int =>
+			usort($menu_items, static fn(array $a, array $b): int =>
 				strnatcasecmp($a['hosts'][0]['name'] ?? '', $b['hosts'][0]['name'] ?? '')
 					?: strnatcasecmp($a['name'], $b['name'])
 			);

@@ -199,7 +199,7 @@ window.widget_form = new class extends CWidgetForm {
 
 			const row = ms_el.closest('.<?= ZBX_STYLE_LIST_ACCORDION_ITEM ?>');
 			const $groups_ms = row !== null ? jQuery('.js-groupids-multiselect', row) : jQuery();
-			const ms = jQuery(ms_el).data('multielect');
+			const ms = jQuery(ms_el).data('multiSelect');
 
 			if ($groups_ms.length === 0 || ms === undefined) {
 				return;
